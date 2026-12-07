@@ -310,9 +310,9 @@ export function runVenueClaimPopup(
           if (!verified.valid) {
             finish({
               ok: false,
-              signatureValid: false,
+              integrityValid: false,
               reason:
-                "Receipt SHA-256 signature verification failed; receipt integrity could not be verified.",
+                "Receipt integrity check failed: its SHA-256 digest does not match its contents.",
               receipt: result,
               receiptEnvelope: receiptObj,
             });
@@ -327,7 +327,7 @@ export function runVenueClaimPopup(
           ) {
             finish({
               ok: false,
-              signatureValid: false,
+              integrityValid: false,
               reason:
                 "Receipt candidateId or venueId does not match the requested claim.",
               receipt: result,
@@ -338,14 +338,14 @@ export function runVenueClaimPopup(
 
           finish({
             ok: true,
-            signatureValid: true,
+            integrityValid: true,
             receipt: result,
             receiptEnvelope: receiptObj,
           });
         } catch (err) {
           finish({
             ok: false,
-            reason: String(err?.message || "Failed to verify receipt signature."),
+            reason: String(err?.message || "Could not check the receipt integrity."),
           });
         }
       };

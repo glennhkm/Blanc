@@ -103,7 +103,7 @@ function cloneReceipt(r) {
     pickupHours: r.pickupHours,
     issuedAt: r.issuedAt,
     receiptHash: r.receiptHash,
-    signatureValid: Boolean(r.signatureValid),
+    integrityValid: Boolean(r.integrityValid),
   };
   if (r.receiptEnvelope) {
     copy.receiptEnvelope = {
@@ -391,7 +391,7 @@ export class BlancStore {
       pickupHours: sanitizeReceiptField(receipt.pickupHours, 80),
       issuedAt: sanitizeReceiptField(receipt.issuedAt, 64),
       receiptHash: sanitizeReceiptHash(receipt.receiptHash),
-      signatureValid: Boolean(receipt.signatureValid),
+      integrityValid: Boolean(receipt.integrityValid),
     };
 
     const envelope = sanitizeReceiptEnvelope(receipt.receiptEnvelope);

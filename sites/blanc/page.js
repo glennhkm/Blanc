@@ -561,7 +561,7 @@ export function initBlancPage() {
         if (mySeq !== verifySeq) return;
         tampered = nextTampered;
         card.classList.toggle("tampered", !check.valid);
-        badge.textContent = check.valid ? "Verified" : "Tampering detected";
+        badge.textContent = check.valid ? "Verified" : "Integrity check failed";
         hashEl.textContent = `SHA-256: ${testHash}`;
         tamperBtn.textContent = tampered ? "Restore digest" : "Flip one byte";
       } catch {
@@ -572,8 +572,13 @@ export function initBlancPage() {
 
     const details = el("details", "receipt-details");
     const foot = el("div", "receipt-foot");
-    foot.append(el("span", "drawer-note", "Tamper test"), tamperBtn);
-    details.append(el("summary", "", "Receipt details"), hashEl, foot);
+    foot.append(el("span", "drawer-note", "Change 1 byte and the integrity check fails"), tamperBtn);
+    const note = el(
+      "p",
+      "receipt-note",
+      "This SHA-256 digest proves the receipt was not changed after the venue issued it. It does not prove who issued it."
+    );
+    details.append(el("summary", "", "Receipt details"), hashEl, note, foot);
     card.append(
       el("p", "receipt-label", "Your claim code"),
       head,
@@ -667,10 +672,10 @@ export function initBlancPage() {
       claimRun
         .then((res) => {
           if (ctrl.signal.aborted) return;
-          if (res && res.ok && res.signatureValid && res.receipt) {
+          if (res && res.ok && res.integrityValid && res.receipt) {
             const saved = store.recordReceipt({
               ...res.receipt,
-              signatureValid: true,
+              integrityValid: true,
               receiptEnvelope: res.receiptEnvelope,
             });
             btn.textContent = "Confirmed";

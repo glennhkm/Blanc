@@ -307,7 +307,7 @@ test("runVenueClaimPopup opens popup synchronously, ignores spoofed messages, co
 
   const res = await promise;
   assert.equal(res.ok, true);
-  assert.equal(res.signatureValid, true);
+  assert.equal(res.integrityValid, true);
   assert.equal(res.receipt.claimCode, "BLC-WG-204-AB12CD");
   assert.equal(res.receiptEnvelope.receiptHash, signed.receiptHash);
   assert.equal(connectCount, 1);
@@ -521,7 +521,7 @@ test("runVenueClaimPopup handles declined and error bridge responses cleanly", a
   assert.equal(fakePopup2.closed, true);
 });
 
-test("runVenueClaimPopup returns clear error with signatureValid: false when receipt SHA-256 is tampered", async () => {
+test("runVenueClaimPopup returns clear error with integrityValid: false when receipt SHA-256 is tampered", async () => {
   const signed = await createClaimReceipt({
     claimCode: "BLC-WG-204-AB12CD",
     candidateId: "WG-204",
@@ -571,15 +571,16 @@ test("runVenueClaimPopup returns clear error with signatureValid: false when rec
   });
 
   assert.equal(res.ok, false);
-  assert.equal(res.signatureValid, false);
-  assert.match(res.reason, /signature|sha-256|tamper|integrity/i);
+  assert.equal(res.integrityValid, false);
+  assert.match(res.reason, /integrity/i);
+  assert.doesNotMatch(res.reason, /signature/i);
   assert.equal(res.receipt.claimCode, "BLC-WG-204-AB12CD");
   assert.equal(res.receiptEnvelope.receiptHash, tamperedHash);
   assert.equal(fakePopup.closed, true);
   assert.equal(fakeWindow.listeners.size, 0);
 });
 
-test("runVenueClaimPopup fails closed when signed receipt candidateId or venueId mismatches request", async () => {
+test("runVenueClaimPopup fails closed when a receipt candidateId or venueId mismatches request", async () => {
   // 1. candidateId mismatch
   const wrongCandidate = await createClaimReceipt({
     claimCode: "BLC-WG-999-AB12CD",
@@ -618,7 +619,7 @@ test("runVenueClaimPopup fails closed when signed receipt candidateId or venueId
     ChannelClass: MessageChannel,
   });
   assert.equal(res1.ok, false);
-  assert.equal(res1.signatureValid, false);
+  assert.equal(res1.integrityValid, false);
   assert.match(res1.reason, /candidateId|venueId|match/i);
   assert.equal(fakePopup1.closed, true);
 
@@ -660,7 +661,7 @@ test("runVenueClaimPopup fails closed when signed receipt candidateId or venueId
     ChannelClass: MessageChannel,
   });
   assert.equal(res2.ok, false);
-  assert.equal(res2.signatureValid, false);
+  assert.equal(res2.integrityValid, false);
   assert.match(res2.reason, /candidateId|venueId|match/i);
   assert.equal(fakePopup2.closed, true);
 });
@@ -713,7 +714,7 @@ test("runVenueClaimPopup ignores duplicate id: 1 messages sent during async rece
   });
 
   assert.equal(res.ok, true);
-  assert.equal(res.signatureValid, true);
+  assert.equal(res.integrityValid, true);
   assert.equal(res.receipt.claimCode, "BLC-WG-204-FIRST1");
   assert.equal(fakePopup.closed, true);
   assert.equal(fakeWindow.listeners.size, 0);

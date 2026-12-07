@@ -197,7 +197,7 @@ test("BlancStore recordReceipt validates claimCode, allow-lists fields, strips P
   const recorded = store.recordReceipt({
     ...envelope.payload,
     receiptHash: envelope.receiptHash,
-    signatureValid: true,
+    integrityValid: true,
     receiptEnvelope: {
       ...envelope,
       extraInjected: "drop-me",
@@ -218,7 +218,7 @@ test("BlancStore recordReceipt validates claimCode, allow-lists fields, strips P
 
   assert.equal(state.receipts.length, 1);
   assert.equal(state.receipts[0].claimCode, "BLC-WG-204-234567");
-  assert.equal(state.receipts[0].signatureValid, true);
+  assert.equal(state.receipts[0].integrityValid, true);
   assert.equal(state.venues.find((v) => v.venueId === "windbell_grand").status, "verified");
 
   // receiptEnvelope preserved with strictly the 7 canonical keys and passes verifyClaimReceipt

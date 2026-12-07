@@ -76,7 +76,7 @@ function buildReceipts(receipts) {
     if (!isObject(r)) continue;
     const claimCode = shortString(r.claimCode, 40);
     if (!claimCode) continue;
-    const valid = r.integrityValid ?? r.signatureValid;
+    const valid = r.integrityValid;
     out.push({
       claimCode,
       venueName: shortString(r.venueName, 80) || "Venue",
