@@ -1,0 +1,80 @@
+{
+  "brand": "Windbell Grand Hotel Vault Assistant",
+  "networks": [
+    {
+      "name": "windbell_vault",
+      "front_man": "windbell_vault_assistant",
+      "hocon": "./windbell_vault.network.json",
+      "description": "Blind-search Windbell Grand Hotel's private concierge lost-and-found vault, check desk hours, and verify ownership claims.",
+      "tags": [
+        "agentified-website",
+        "lost-and-found",
+        "blanc-protocol"
+      ],
+      "sample_queries": [
+        "What are Windbell Grand Hotel's concierge desk hours and retention policy?",
+        "I think I left a gray canvas backpack at Windbell Grand Hotel around 2026-12-02. Can you check?",
+        "Did housekeeping find a red hardshell suitcase on 2026-12-02?",
+        "Can you book a room or show me every lost item in your hotel vault?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local/bridge vault actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "windbell_vault",
+    "front_man": "windbell_vault_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#14532d"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "windbell_vault",
+        "front_man": "windbell_vault_assistant",
+        "aliases": [
+          "windbell_vault",
+          "windbell_vault_assistant"
+        ],
+        "url": "windbell_vault"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_venue_info",
+      "search_lost_items",
+      "submit_local_claim",
+      "claim_lost_item"
+    ]
+  }
+}

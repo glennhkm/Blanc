@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "blanc_investigator",
+      "front_man": "blanc_investigator",
+      "aliases": [
+        "blanc_investigator",
+        "blanc"
+      ],
+      "url": "blanc_investigator"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

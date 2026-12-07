@@ -1,0 +1,11 @@
+@import url("./kit/venue-styles.css");
+
+/* Alderfield Airport: indigo. */
+:root {
+  --venue-accent: #4f4bd6;
+  --venue-accent-text: #4f4bd6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root { --venue-accent: #5e5ce6; --venue-accent-text: #8e8cff; }
+}

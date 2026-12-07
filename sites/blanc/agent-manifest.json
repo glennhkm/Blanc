@@ -1,0 +1,87 @@
+{
+  "brand": "Blanc — Travel Lost & Found Investigator",
+  "networks": [
+    {
+      "name": "blanc_investigator",
+      "front_man": "blanc_investigator",
+      "hocon": "./blanc_investigator.network.json",
+      "description": "Search your travel route across Alderfield Airport, Larkspur Air, and Windbell Grand Hotel for a lost item without exposing personal details, verify ownership via official venue windows, or check baggage rights with FlightRights Desk.",
+      "tags": [
+        "agentified-website",
+        "lost-and-found",
+        "multi-origin",
+        "blanc-protocol"
+      ],
+      "sample_queries": [
+        "I lost my gray canvas laptop backpack on 2026-12-02 traveling through Alderfield Airport, Larkspur Air, and Windbell Grand Hotel. Please check all three.",
+        "I lost a red hardshell suitcase on Larkspur Air on 2026-12-02. Check my route and, if not found, check my Montreal Convention baggage rights.",
+        "Did Alderfield Airport find black wireless earbuds around 2026-12-02?",
+        "Can you browse every hotel's full warehouse catalog or pay for courier delivery?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://localhost:8080/api/demo/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:8081",
+    "http://[::1]:8082",
+    "http://127.0.0.1:8083",
+    "https://flightrights-desk.bedir-ai.workers.dev"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner venue vaults and FlightRights Desk in allowed_peers, after explicit visitor consent, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "blanc_investigator",
+    "front_man": "blanc_investigator",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0071e3"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "blanc_investigator",
+        "front_man": "blanc_investigator",
+        "aliases": [
+          "blanc_investigator",
+          "blanc"
+        ],
+        "url": "blanc_investigator"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "search_venues",
+      "get_investigation_state",
+      "verify_receipt_hash",
+      "get_protocol_directory"
+    ]
+  }
+}

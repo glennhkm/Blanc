@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "source": "DESIGN.md",
+  "shadows": {
+    "sm": "0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.04)",
+    "md": "0 2px 6px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.08)",
+    "orb": "0 8px 24px rgba(0,0,0,0.16), 0 2px 4px rgba(0,0,0,0.08)",
+    "dark-sm": "0 0 0 1px rgba(255,255,255,0.06)",
+    "dark-md": "0 0 0 1px rgba(255,255,255,0.08), 0 16px 40px rgba(0,0,0,0.5)"
+  },
+  "materials": {
+    "chrome": "rgba(251,251,253,0.72) + backdrop-filter: saturate(180%) blur(20px)",
+    "chrome-dark": "rgba(22,22,23,0.72) + backdrop-filter: saturate(180%) blur(20px)"
+  },
+  "motion": {
+    "ease-out": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "rise": "opacity 0→1, translateY 8px→0, 400ms ease-out (bubbles, cards)",
+    "press": "scale 0.96–0.97 on :active, 100–150ms",
+    "listening": "ring scale 1→1.55, opacity 0.6→0, 1.6s loop",
+    "route-node": "orange pulse while searching; green scale 1.15 on match",
+    "reduced-motion": "all animation and transitions collapsed"
+  },
+  "focus": "3px solid rgba(0,125,250,0.6), offset 2px"
+}

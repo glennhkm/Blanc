@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "blanc_investigator"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

@@ -1,0 +1,17 @@
+.DS_Store
+*.log
+*.jsonl
+tmp/
+.env
+.env.*
+node_modules/
+dist/
+
+# Impeccable screenshots (working material)
+.impeccable/review/
+
+# Local secrets (demo AI key); production uses a Cloudflare Pages secret
+.dev.vars
+
+# Wrangler local state
+.wrangler/

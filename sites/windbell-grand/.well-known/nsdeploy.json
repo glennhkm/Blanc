@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "windbell_vault",
+      "front_man": "windbell_vault_assistant",
+      "aliases": [
+        "windbell_vault",
+        "windbell_vault_assistant"
+      ],
+      "url": "windbell_vault"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

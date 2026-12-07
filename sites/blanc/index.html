@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blanc — Lost something? Just say it.</title>
+    <meta
+      name="description"
+      content="Speak or type what you lost. Blanc checks independent airport, airline, and hotel vaults across origins without leaking personal data."
+    >
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./page.js"></script>
+    <script type="module" src="./site.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#top" class="brand" aria-label="Blanc home">Blanc</a>
+
+        <nav class="topbar-actions" aria-label="Blanc">
+          <button
+            id="ai-pill"
+            type="button"
+            class="nav-btn ai-pill"
+            data-tone="off"
+            aria-expanded="false"
+            aria-controls="settings-drawer"
+          >
+            <span class="ai-pill-dot" aria-hidden="true"></span>
+            <span id="ai-pill-label">AI</span>
+          </button>
+          <button
+            id="xray-toggle-btn"
+            type="button"
+            class="nav-btn"
+            aria-expanded="false"
+            aria-controls="xray-panel"
+          >
+            Privacy
+          </button>
+        </nav>
+      </div>
+
+    </header>
+
+    <main id="top" class="canvas">
+      <section id="voice-stage" class="voice-stage" aria-labelledby="stage-title">
+        <h1 id="stage-title" class="stage-title">
+          Lost something?
+          <span class="stage-title-soft">Just say it.</span>
+        </h1>
+        <p class="stage-lede">
+          Blanc asks the airport, your airline and your hotel for you. Privately.
+        </p>
+
+        <button
+          id="voice-btn"
+          type="button"
+          class="voice-orb"
+          aria-pressed="false"
+          aria-label="Speak what you lost"
+        >
+          <span class="orb-ring" aria-hidden="true"></span>
+          <svg class="orb-icon" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </button>
+
+        <p id="voice-status" class="stage-sub" role="status" aria-live="polite">
+          Tap to speak
+        </p>
+
+        <div id="speech-controls" class="speech-controls" hidden>
+          <label class="visually-hidden" for="speech-lang">Speak in</label>
+          <select id="speech-lang" class="speech-lang"></select>
+          <button id="read-aloud-btn" type="button" class="speech-pill" aria-pressed="true" hidden>Read aloud: On</button>
+        </div>
+
+        <ol id="route-preview" class="route" aria-label="Places Blanc checks"></ol>
+      </section>
+
+      <section id="zero-key-surface" class="chat-surface" aria-label="Investigation conversation">
+        <div id="chat-stream" class="chat-stream" aria-live="polite"></div>
+      </section>
+
+      <div id="agent-app" class="agent-shell">
+        <div id="settings-drawer" class="settings-drawer" role="dialog" aria-labelledby="ai-sheet-title" tabindex="-1" hidden>
+          <div class="settings-head">
+            <div>
+              <h2 id="ai-sheet-title">AI investigator</h2>
+              <p class="drawer-note">Choose who runs the AI. Searches stay private either way.</p>
+            </div>
+            <button id="settings-close-btn" type="button" class="nav-btn">Done</button>
+          </div>
+
+          <div class="segmented" role="radiogroup" aria-labelledby="ai-sheet-title">
+            <button id="ai-tab-demo" type="button" role="radio" aria-checked="true" class="segment" data-choice="demo">Demo</button>
+            <button id="ai-tab-own" type="button" role="radio" aria-checked="false" class="segment" data-choice="own">Your provider</button>
+          </div>
+
+          <section id="ai-pane-demo" class="ai-pane" aria-label="Demo AI">
+            <div class="ai-card">
+              <div class="ai-card-main">
+                <p class="ai-state"><span id="ai-demo-dot" class="dot dot-idle" aria-hidden="true"></span><span id="ai-demo-state">Checking…</span></p>
+                <p id="ai-demo-model" class="ai-model">Claude Haiku 5.5</p>
+                <p id="ai-demo-detail" class="ai-detail">Runs on OpenRouter. Blanc pays for the demo, so use is limited.</p>
+              </div>
+              <button id="ai-demo-start" type="button" class="btn-primary">Done</button>
+            </div>
+          </section>
+
+          <section id="ai-pane-own" class="ai-pane" aria-label="Your provider" hidden>
+            <div class="ai-card">
+              <div class="ai-card-main">
+                <p class="ai-state"><span id="ai-own-dot" class="dot dot-idle" aria-hidden="true"></span><span id="ai-own-state">Not connected</span></p>
+                <p id="ai-own-line" class="ai-model">No provider yet</p>
+                <p class="ai-detail">Your key is saved only in this browser and sent only to your provider.</p>
+              </div>
+              <button id="ai-own-start" type="button" class="btn-primary" hidden>Done</button>
+              <button id="ai-own-resume" type="button" class="btn-secondary" hidden>Use saved setup</button>
+            </div>
+            <div class="ai-connect" data-ns-slot="settings"></div>
+          </section>
+
+          <p id="assistant-status" class="ai-footnote" role="status">What you type is sent to the AI model. Your name and contact stay in this browser.</p>
+        </div>
+
+        <section id="byok-surface" class="byok-surface runtime-hidden" hidden aria-label="Official runtime (hidden; Blanc shows the conversation above)">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+        </section>
+      </div>
+      <footer class="site-footer">
+        <p class="footer-note">Demo places are fictional.</p>
+        <div class="footer-links">
+          <button
+            id="venues-toggle-btn"
+            type="button"
+            class="link-btn"
+            aria-expanded="false"
+            aria-controls="venues-drawer"
+          >Places</button>
+          <button id="protocol-btn" type="button" class="link-btn">For venues</button>
+          <span id="speech-footer" class="speech-footer" hidden>
+            <span id="speech-processing" class="speech-processing" role="note"></span>
+            <button id="speech-install-btn" type="button" class="link-btn" hidden>Keep on device</button>
+          </span>
+        </div>
+      </footer>
+    </main>
+
+    <aside id="xray-panel" class="xray-panel" hidden aria-label="Privacy X-Ray"></aside>
+    <div id="composer-bar" class="composer-bar">
+      <div id="venues-drawer" class="drawer venues-sheet" hidden>
+        <div class="drawer-inner">
+          <p class="drawer-title">Places Blanc checks. Each runs its own website.</p>
+          <ul id="venues-drawer-list" class="venue-mini-list"></ul>
+        </div>
+      </div>
+      <form id="chat-form" class="composer-form">
+        <div id="quick-chips" class="quick-chips" role="group" aria-label="Try an example"></div>
+        <button
+          id="mini-voice-btn"
+          type="button"
+          class="icon-btn"
+          aria-pressed="false"
+          aria-label="Speak report"
+          title="Speak report"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </button>
+        <input
+          id="chat-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Describe what you lost"
+          aria-label="Describe what you lost"
+        >
+        <button id="chat-send-btn" type="submit" class="send-btn" aria-label="Ask Blanc" title="Ask Blanc">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+          </svg>
+        </button>
+        <button id="reset-chat-btn" type="button" class="icon-btn" hidden title="Start new search" aria-label="Start new search">
+          New
+        </button>
+      </form>
+    </div>
+
+    <dialog id="protocol-dialog" class="protocol-dialog" aria-labelledby="protocol-dialog-title">
+      <div class="dialog-head">
+        <h2 id="protocol-dialog-title">Join with two actions</h2>
+        <button id="protocol-close-btn" type="button" class="nav-btn">Done</button>
+      </div>
+      <p class="drawer-note">
+        Any airport, airline or hotel can join from its own website: a blind <code>search_lost_items</code>
+        open to any caller, and a <code>claim_lost_item</code> popup limited to exact origins that returns a SHA-256 receipt digest.
+      </p>
+      <pre id="protocol-snippet" class="protocol-snippet"></pre>
+      <div class="dialog-actions">
+        <button id="copy-protocol-btn" type="button" class="btn-primary">Copy snippet</button>
+        <span id="copy-protocol-status" class="drawer-note" role="status" aria-live="polite"></span>
+      </div>
+    </dialog>
+  </body>
+</html>
