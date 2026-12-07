@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
+// WCAG AA (4.5:1) for small text, on the venue tokens Lighthouse flagged.
+const ROOT = path.resolve(import.meta.dirname, "../..");
+const VENUES = ["alderfield-airport", "larkspur-air", "windbell-grand"];
+
+function luminance(hex) {
+  const c = [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16) / 255);
+  const lin = c.map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+function ratio(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+/** Token values in the light block (first) and in the dark media block. */
+function tokens(css) {
+  const darkAt = css.indexOf("prefers-color-scheme: dark");
+  const pick = (part) => Object.fromEntries([...part.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]));
+  return darkAt < 0 ? { light: pick(css), dark: {} } : { light: pick(css.slice(0, darkAt)), dark: pick(css.slice(darkAt)) };
+}
+
+const kitCss = await readFile(path.join(ROOT, "shared/venue-kit/venue-styles.css"), "utf8");
+const kit = tokens(kitCss);
+
+test("the sealed status tag is readable in light and dark mode", () => {
+  const rule = kitCss.match(/\.status-tag\.sealed\s*\{([^}]*)\}/)[1];
+  const bgToken = rule.match(/background:\s*var\((--[\w-]+)\)/)[1];
+  const fgToken = rule.match(/color:\s*var\((--[\w-]+)\)/)[1];
+  for (const mode of ["light", "dark"]) {
+    const t = { ...kit.light, ...kit[mode] };
+    const r = ratio(t[fgToken], t[bgToken]);
+    assert.ok(r >= 4.5, `${mode}: ${t[fgToken]} on ${t[bgToken]} is ${r.toFixed(2)}`);
+  }
+});
+
+test("white text on each venue's accent button meets 4.5:1 in light and dark mode", async () => {
+  for (const venue of VENUES) {
+    const t = tokens(await readFile(path.join(ROOT, "sites", venue, "styles.css"), "utf8"));
+    for (const mode of ["light", "dark"]) {
+      const accent = { ...t.light, ...t[mode] }["--venue-accent"];
+      const r = ratio("#ffffff", accent);
+      assert.ok(r >= 4.5, `${venue} ${mode}: white on ${accent} is ${r.toFixed(2)}`);
+    }
+  }
+});

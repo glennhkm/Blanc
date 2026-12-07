@@ -430,7 +430,9 @@ Why Cloudflare Pages: native `_headers` support (CORS on public agent files, CSP
 
 ### Task 5.5: Inference funding decision (Glenn decides)
 
-- [ ] Read `docs/providers/otari.md` (upstream) on publisher-funded routing. Options: **(a)** keep zero-key + BYOK only (safest, no cost, no leaked key); **(b)** add publisher-funded Otari credits for judges if the router supports an origin-restricted key. Choose (a) unless (b) is verifiably safe. Record the decision in README.
+> **Status (2026-12-07):** Decided by Glenn: neither (a) nor (b) — a publisher-funded demo route on Blanc's own Pages worker (OpenRouter key as a Pages secret, model pinned to Claude Haiku 5.5, origin check, rate limits, spending limit on the key). Recorded in README "Who pays for the AI"; pinned by `tests/readme.test.mjs`.
+
+- [x] Read `docs/providers/otari.md` (upstream) on publisher-funded routing. Options: **(a)** keep zero-key + BYOK only (safest, no cost, no leaked key); **(b)** add publisher-funded Otari credits for judges if the router supports an origin-restricted key. Choose (a) unless (b) is verifiably safe. Record the decision in README.
 
 ---
 
@@ -438,8 +440,11 @@ Why Cloudflare Pages: native `_headers` support (CORS on public agent files, CSP
 
 ### Task 6.1: Conformance evidence pack (`docs/CONFORMANCE.md` + `tests/conformance/`)
 
-- [ ] **Step 1:** Re-read `docs/worldwide_agentic_web_mvp_spec.md` §6 (interoperability checks) and §3.3 (minimum public files) from the **latest upstream** (`git fetch upstream` in the fork; re-vendor if the runtime changed).
-- [ ] **Step 2:** Build a matrix: *Spec requirement → How Blanc meets it → Evidence (test name / screenshot / live URL) → How a judge reproduces it in < 1 minute.* Rows at minimum:
+> **Status (2026-12-07):** Steps 1–3 done; Step 4 waits for upstream. Re-vendored upstream `e648b7e` (runtime bug fixes in `llm.js`, `model.js`, `ui.js`; no spec change; no official validator yet), browser smoke test passed. `docs/CONFORMANCE.md` + `tests/conformance/mvp-interop.test.mjs` (10 tests, runtime's own code).
+> **Ruling:** the matrix below was wrong on two rows. Venues are reached by the cross-site action bridge (an extension), not as peer networks, and no published network had two agents. Added the internal agent `baggage_rights` (front → `baggage_rights` → FlightRights Desk) so §6.1/§6.3 hold; denied origin is proven with the runtime's `allowed_peers` gate rather than the bridge. Cost if wrong: one extra model call per rights question.
+
+- [x] **Step 1:** Re-read `docs/worldwide_agentic_web_mvp_spec.md` §6 (interoperability checks) and §3.3 (minimum public files) from the **latest upstream** (`git fetch upstream` in the fork; re-vendor if the runtime changed).
+- [x] **Step 2:** Build a matrix: *Spec requirement → How Blanc meets it → Evidence (test name / screenshot / live URL) → How a judge reproduces it in < 1 minute.* Rows at minimum:
 
 | §6 check | Blanc evidence |
 |---|---|
@@ -454,26 +459,32 @@ Why Cloudflare Pages: native `_headers` support (CORS on public agent files, CSP
 | Visible error: over-budget | fixture exceeding the call budget → visible message |
 | Visible error: denied origin | `claim_lost_item` invoked from a non-allowed origin → refusal (bridge `callerOrigins` exact match) |
 
-- [ ] **Step 3:** Write `tests/conformance/*.test.mjs` for every row that can run in Node (validator fixtures, origin denial via the bridge registry, budget). Use the **runtime's own** validators — never re-implement the spec.
+- [x] **Step 3:** Write `tests/conformance/*.test.mjs` for every row that can run in Node (validator fixtures, origin denial via the bridge registry, budget). Use the **runtime's own** validators — never re-implement the spec.
 - [ ] **Step 4:** If upstream has published the promised **official validation script** by then (README: "will be in this repo before the challenge deadline"), vendor it and add `npm run check:official`; its output goes verbatim into CONFORMANCE.md. Re-check upstream on 24 Dec, 2 Jan, and 8 Jan.
 
 ### Task 6.2: Threat model (`docs/THREAT-MODEL.md`)
 
+> **Status (2026-12-07):** Done in `docs/THREAT-MODEL.md`, plus AI-specific threats (the AI leaking details to a peer, abuse of the funded AI, the visitor's own key).
+
 Cover, each with *threat → mitigation → residual risk*:
-- [ ] Impostor guessing (3-attempt persistent lockout; residual: clearing site data; real deployments keep the counter server-side).
-- [ ] Vault enumeration via repeated blind searches (only challenge prompts leak; prompts are written to not reveal the answer; residual: category×color probing reveals that *something* exists — add a staff guideline that prompts must never contain the answer, plus an optional per-session search budget).
-- [ ] Prompt injection from venue/peer replies (grounding rules: results are data; consent card shows exact outbound text; runtime treats peer text as untrusted).
-- [ ] Malicious or spoofed venue (exact `callerOrigins`, `postMessage` origin + source checks, receipt `venueId`/`candidateId` must match the request — already tested).
-- [ ] PII leakage (sanitizer + 140-char cap + venue-window-only contact entry; residual: regex sanitizers are best-effort — say so).
-- [ ] Receipt forgery (see 6.3: integrity, not authenticity).
+- [x] Impostor guessing (3-attempt persistent lockout; residual: clearing site data; real deployments keep the counter server-side).
+- [x] Vault enumeration via repeated blind searches (only challenge prompts leak; prompts are written to not reveal the answer; residual: category×color probing reveals that *something* exists — add a staff guideline that prompts must never contain the answer, plus an optional per-session search budget).
+- [x] Prompt injection from venue/peer replies (grounding rules: results are data; consent card shows exact outbound text; runtime treats peer text as untrusted).
+- [x] Malicious or spoofed venue (exact `callerOrigins`, `postMessage` origin + source checks, receipt `venueId`/`candidateId` must match the request — already tested).
+- [x] PII leakage (sanitizer + 140-char cap + venue-window-only contact entry; residual: regex sanitizers are best-effort — say so).
+- [x] Receipt forgery (see 6.3: integrity, not authenticity).
 
 ### Task 6.3: Integrity, not signatures — fix the wording everywhere (F2)
 
-- [ ] Replace "signature" / "signed" / "signatureValid" in **user-facing text and docs** with "integrity digest" / "integrity verified". Keep internal field names only if renaming would churn tests heavily; otherwise rename `signatureValid` → `integrityValid` with a test update in the same task.
-- [ ] Tamper demo label: "Change 1 byte → integrity check fails". Add one sentence in the receipt card and README: *"A SHA-256 digest proves the receipt was not altered after issue. It does not prove who issued it; on a static site a venue cannot hold a secret signing key. A production venue would sign receipts server-side (e.g. ECDSA P-256) and publish its public key."*
-- [ ] `grep -rniE "signature|signed" sites shared docs README.md` must return only that explanatory sentence (and runtime files, which are not ours).
+> **Status (2026-12-07):** Done. `signatureValid` → `integrityValid`; `tests/blanc/wording.test.mjs` audits `sites/`, `shared/` and README; receipt card and README carry the explanation. `check:all` 318/318.
+
+- [x] Replace "signature" / "signed" / "signatureValid" in **user-facing text and docs** with "integrity digest" / "integrity verified". Keep internal field names only if renaming would churn tests heavily; otherwise rename `signatureValid` → `integrityValid` with a test update in the same task.
+- [x] Tamper demo label: "Change 1 byte → integrity check fails". Add one sentence in the receipt card and README: *"A SHA-256 digest proves the receipt was not altered after issue. It does not prove who issued it; on a static site a venue cannot hold a secret signing key. A production venue would sign receipts server-side (e.g. ECDSA P-256) and publish its public key."*
+- [x] `grep -rniE "signature|signed" sites shared docs README.md` must return only that explanatory sentence (and runtime files, which are not ours).
 
 ### Task 6.4: Cross-browser, accessibility, and resilience QA (`docs/QA-CHECKLIST.md`)
+
+> **Status (2026-12-07):** `docs/QA-CHECKLIST.md` written; each line marked auto / agent / Glenn. Two drills passed (demo AI down, FlightRights question not approved). Device, popup and screen-reader runs are Glenn's.
 
 - [ ] Browsers: Chrome, Edge (voice ✓), Safari macOS + iOS (voice ✓, check popup handling), Firefox (no SpeechRecognition → typed fallback must be obvious), Android Chrome.
 - [ ] Keyboard-only run of all 3 scenarios; screen reader (VoiceOver or NVDA) announces consent, results, and receipt; focus returns sensibly after the popup closes.
@@ -482,10 +493,14 @@ Cover, each with *threat → mitigation → residual risk*:
 
 ### Task 6.5: Optional hardening (only if time remains)
 
+> **Status (2026-12-07):** Not started. CSP needs a full browser pass on every flow (AI, venue iframes, claim popup, FlightRights), so it waits for the QA run. **Ruling:** skip the A2A Agent Card — spec §3.3 says a site MAY publish it and the nsDeploy loader does not consume it; cost if wrong: one optional discovery file.
+
 - [ ] Page CSP via `_headers` for `index.html` (`default-src 'self'`; `connect-src 'self'` + router + peer origins; `frame-src` venue origins; `script-src 'self'`). **Must be verified in the browser on all flows** — revert if the runtime breaks.
 - [ ] A2A Agent Card (`.well-known/agent-card.json`) per spec §3.3, if the spec text recommends it for discovery.
 
 ### Task 6.6: Stage 6 gate
+
+> **Status (2026-12-07):** `check:all` 335/335 and `check:live` OK. No official script upstream yet. CONFORMANCE.md has no empty evidence cells. Lighthouse: Blanc 100/100/100 (a11y/BP/perf); Windbell a11y 95 with contrast fixes since. FlightRights answer through `baggage_rights` verified in the browser. Open: re-run `check:live` and Lighthouse after deploy; CSP (6.5); Glenn's device runs.
 
 - [ ] `npm run check:all`, `npm run check:live`, and the official script (if available) all green; CONFORMANCE.md has no empty evidence cells.
 

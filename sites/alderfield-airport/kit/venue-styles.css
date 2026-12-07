@@ -249,7 +249,7 @@ h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
 }
 
 .tag-new { background: color-mix(in srgb, var(--venue-accent) 14%, transparent); color: var(--venue-accent-text); }
-.status-tag.sealed { background: var(--fill-strong); color: var(--ink-2); }
+.status-tag.sealed { background: var(--fill); color: var(--ink-2); }
 .status-tag.claimed { background: var(--green-tint); color: var(--green-ink); }
 .status-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 

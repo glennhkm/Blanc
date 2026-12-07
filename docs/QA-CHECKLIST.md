@@ -1,0 +1,72 @@
+# Blanc QA checklist
+
+Run before the demo video and before submission, on the production URLs
+(https://blanc-travel.pages.dev and the three venue sites). Each line says who can run it:
+**auto** (a command), **agent** (the built-in browser can do it) or **Glenn** (needs a real device,
+Chrome popups, a screen reader or a personal key).
+
+Record the date and result next to each line. A failure gets a one-line note and a fix or a ruling.
+
+## 1. Automated gates
+
+- [ ] **auto** `npm run check:all` on a fresh clone: vendored runtime hashes, runtime and shared parity,
+  network `--check`, all tests, including `tests/conformance/`.
+- [ ] **auto** `npm run check:live`: official `check_partner.mjs` against all four origins, CORS on the
+  public agent files, strict CSP on `runtime/sandbox-worker.js`, bridge pages that allow framing.
+- [ ] **auto** Lighthouse on https://blanc-travel.pages.dev (desktop and mobile):
+  `npx --yes lighthouse@12 https://blanc-travel.pages.dev/ --only-categories=accessibility,best-practices --chrome-flags="--headless=new"`.
+  Target: Accessibility ≥ 95, Best Practices ≥ 95, and no console errors on load.
+  2026-12-07 (mobile, dark): Performance 100, Accessibility 100, Best Practices 100, SEO 91 (no
+  `robots.txt`; added since).
+- [x] **auto** Lighthouse on one venue site (https://windbell-grand.pages.dev), same targets.
+  2026-12-07: Accessibility 95 with two contrast failures (sealed tag, Windbell dark-mode button);
+  fixed and pinned by `tests/venue-kit/contrast.test.mjs`. Re-run after deploy.
+
+## 2. Browsers
+
+All three scenarios (gray backpack, red suitcase, black earbuds) in each browser:
+
+| Browser | Voice | Popup claim | Result |
+| --- | --- | --- | --- |
+| Chrome desktop (**Glenn**) | Speech recognition | Must open as a popup | |
+| Edge desktop (**Glenn**) | Speech recognition | Must open as a popup | |
+| Safari macOS (**Glenn**) | Speech recognition | Check popup handling | |
+| Firefox desktop (**Glenn**) | None: typing must be the obvious path | Must open as a popup | |
+| Android Chrome (**Glenn**) | Speech recognition | Opens as a new tab; claim still completes | |
+| iOS Safari (**Glenn**) | Speech recognition | Opens as a new tab; claim still completes | |
+
+## 3. Accessibility
+
+- [ ] **agent** Keyboard only: reach the field, examples, consent card (Space toggles a place, Enter
+  allows), match card button and receipt details, all with a visible focus ring.
+- [ ] **Glenn** Screen reader (VoiceOver or NVDA): the consent card, each venue status, the match and the
+  receipt are announced; focus returns sensibly after the venue window closes.
+- [ ] **agent** `prefers-reduced-motion`: no pulsing or sliding; the "PII stripped" badge does not animate.
+- [ ] **agent** Text zoomed to 200%: no clipped text, no horizontal scroll at 375 px wide.
+
+## 4. Failure drills
+
+Each must show a clear, human message, and nothing must claim success. Screenshot each.
+
+| Drill | How | Expected | Who | Result |
+| --- | --- | --- | --- | --- |
+| Demo AI unavailable | Locally, move `.dev.vars` aside and restart | The AI pill shows off; the quick search still finds the backpack | agent | Passed 2026-12-07 |
+| Demo AI busy (rate limit) | Repeat requests past the limit | "AI is busy, using quick search." and the search still runs | agent | |
+| One venue offline | Stop one venue's local server | That venue shows "could not be reached"; the others answer | agent | |
+| Popup blocked | Block popups for Blanc | A message says the venue window was blocked and how to allow it | Glenn | |
+| Venue window closed mid-claim | Close the popup before answering | "Not completed"; no receipt; no retry | Glenn | |
+| FlightRights Desk offline | Block `flightrights-desk.bedir-ai.workers.dev` | The rights card shows the offline variant with the link and no amounts | agent | |
+| FlightRights question not approved | Leave the card for 60 seconds | Card says it was cancelled; the AI says nothing was sent | agent | Passed 2026-12-07 |
+| FlightRights question approved | Scenario 2, **Ask about my rights**, then **Ask** | Answer names FlightRights Desk as the source and invents no amounts | agent | Passed 2026-12-07 (through `baggage_rights`) |
+| Search not approved | Tap Cancel on the consent card | Nothing sent; the AI says so | agent | |
+| Own AI key invalid | Enter a wrong key in AI settings | A clear provider error; the quick search still works | Glenn | |
+| Lockout | Scenario 3: three wrong answers, close and reopen, then `MKP` | Locked; the right answer is refused after the lockout | Glenn | |
+
+## 5. Privacy spot checks
+
+- [ ] **agent** Type a report with an email and a phone number: the consent card text has neither, and the
+  Privacy panel shows "PII stripped".
+- [ ] **agent** Privacy panel after a full claim: only claim codes and integrity results, no names or
+  contact details.
+- [ ] **agent** Network panel during a search: requests go only to the venue origins shown on the card,
+  plus Blanc's own `/api/demo/v1`.

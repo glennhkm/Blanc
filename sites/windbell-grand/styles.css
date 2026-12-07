@@ -7,5 +7,5 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root { --venue-accent: #248a3d; --venue-accent-text: #4cd471; }
+  :root { --venue-accent: #1f7a3a; --venue-accent-text: #4cd471; }
 }
