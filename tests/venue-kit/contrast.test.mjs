@@ -47,3 +47,16 @@ test("white text on each venue's accent button meets 4.5:1 in light and dark mod
     }
   }
 });
+
+test("Blanc's amber accent: its ink on the accent and links on the ground meet 4.5:1 in both modes", async () => {
+  const hub = tokens(await readFile(path.join(ROOT, "sites/blanc/styles.css"), "utf8"));
+  for (const mode of ["light", "dark"]) {
+    const t = { ...hub.light, ...hub[mode] };
+    const onAccent = ratio(t["--accent-ink"], t["--accent"]);
+    assert.ok(onAccent >= 4.5, `${mode}: ${t["--accent-ink"]} on ${t["--accent"]} is ${onAccent.toFixed(2)}`);
+    for (const ground of ["--bg", "--surface"]) {
+      const link = ratio(t["--link"], t[ground]);
+      assert.ok(link >= 4.5, `${mode}: link ${t["--link"]} on ${ground} ${t[ground]} is ${link.toFixed(2)}`);
+    }
+  }
+});

@@ -14,9 +14,9 @@ colors:
   ink-secondary: "#6e6e73"
   ink-tertiary: "#737378"
   ink-dark: "#f5f5f7"
-  accent-blue: "#0071e3"
-  accent-blue-dark: "#0a84ff"
-  link: "#0066cc"
+  accent-amber: "#f5a524"
+  accent-amber-dark: "#ffb020"
+  link: "#a15c00"
   status-green: "#34c759"
   status-orange: "#ff9f0a"
   status-red: "#ff3b30"
@@ -27,10 +27,10 @@ colors:
 typography:
   display:
     fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Display, Segoe UI, Helvetica Neue, sans-serif"
-    fontSize: "clamp(44px, 6.8vw, 76px)"
+    fontSize: "clamp(34px, 5.2vw, 58px)"
     fontWeight: 700
     lineHeight: 1.05
-    letterSpacing: "-0.022em"
+    letterSpacing: "-0.028em"
   headline:
     fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Display, Segoe UI, Helvetica Neue, sans-serif"
     fontSize: "clamp(36px, 5vw, 56px)"
@@ -39,16 +39,16 @@ typography:
     letterSpacing: "-0.025em"
   title:
     fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Display, Segoe UI, Helvetica Neue, sans-serif"
-    fontSize: "21px"
+    fontSize: "18px"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.025em"
   body:
     fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, Helvetica Neue, sans-serif"
-    fontSize: "17px"
+    fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.47
-    letterSpacing: "-0.022em"
+    letterSpacing: "-0.012em"
   label:
     fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, Helvetica Neue, sans-serif"
     fontSize: "13px"
@@ -69,8 +69,8 @@ spacing:
   section: "48px"
 components:
   button-primary:
-    backgroundColor: "{colors.accent-blue}"
-    textColor: "{colors.surface}"
+    backgroundColor: "{colors.accent-amber}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
     padding: "0 22px"
     height: "44px"
@@ -81,17 +81,17 @@ components:
     padding: "0 22px"
     height: "44px"
   mic-button:
-    backgroundColor: "{colors.accent-blue}"
-    textColor: "{colors.surface}"
+    backgroundColor: "{colors.accent-amber}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.pill}"
-    size: "84px"
+    size: "76px"
   card:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.lg}"
     padding: "22px"
   bubble-user:
-    backgroundColor: "{colors.accent-blue}"
-    textColor: "{colors.surface}"
+    backgroundColor: "{colors.accent-amber}"
+    textColor: "{colors.ink}"
     rounded: "20px"
   bubble-bot:
     backgroundColor: "{colors.bubble}"
@@ -112,11 +112,11 @@ components:
 
 ## Overview
 
-The Creative North Star is **one question, one button**. Blanc reads like an Apple product page that is also the product: a large, quiet headline, one blue mic button, and the route of three independent websites drawn live underneath. Copy is written for a real traveler: plain words ("places", "Ask all 3", "Good news", "Your claim code"), no origins, hosts, character counts or hashes on the main path. Technical proof lives one level deeper: the Privacy X-Ray panel, the "Places" sheet, "Receipt details" on the pass, and the "For venues" dialog. Light and dark both follow the system setting.
+The Creative North Star is **one question, one button**. Blanc reads like an Apple product page that is also the product: a large, quiet headline, one amber mic button, and the route of three independent websites drawn live underneath. Copy is written for a real traveler: plain words ("places", "Ask all 3", "Good news", "Your claim code"), no origins, hosts, character counts or hashes on the main path. Technical proof lives one level deeper: the Privacy X-Ray panel, the "Places" sheet, "Receipt details" on the pass, and the "For venues" dialog. Light and dark both follow the system setting.
 
 ## Colors
 
-- **Grounds:** neutral, with one blue accent (`accent-blue`) for the primary action, links and the user's own bubbles.
+- **Grounds:** neutral, with one amber accent (`accent-amber`, yellow leaning orange) for the primary action, links and the user's own bubbles. Text on amber is dark ink (`#1d1d1f`), never white; links use the deeper `link` amber so they pass 4.5:1. Every component (example pills, field, cards, pills, grouped lists) carries a 1px hairline edge (`--line`) so its boundary reads at a glance.
 - **Status:** shown only as small dots and short words:
   - green = match or verified;
   - orange = waiting or searching;
@@ -179,4 +179,4 @@ The Creative North Star is **one question, one button**. Blanc reads like an App
 - **Do:** keep the footer as fine print at the end of the page, after a hairline: "Demo places are fictional", Places, For venues and where voice is transcribed. Nothing sits under the field.
 - **Do:** say "integrity", "digest" or "receipt"; never "signature".
 - **Don't:** use eyebrows or kickers, emoji or glyph icons, gradient text, colored glows, or boxed stat tiles.
-- **Don't:** use a venue's accent on the hub or the hub's blue on a venue's primary action.
+- **Don't:** use a venue's accent on the hub or the hub's amber on a venue's primary action.
