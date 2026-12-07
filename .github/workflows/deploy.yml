@@ -1,0 +1,67 @@
+# Every push to main runs the full gate, then deploys the four sites to their
+# Cloudflare Pages projects (blanc-travel, alderfield-airport, larkspur-air,
+# windbell-grand) and checks them live. Pull requests run the gate only.
+#
+# Deploying needs two repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   a token with "Cloudflare Pages: Edit" on this account
+#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account id
+# Without them the deploy job is skipped and only the gate runs.
+# The demo AI key (OPENROUTER_API_KEY) is a Pages secret on blanc-travel, never in this repo.
+
+name: Check and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run check:all
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Skip when Cloudflare secrets are not set
+        id: gate
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Cloudflare secrets are not set; skipping deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          node-version: 22
+      - name: Package production origins
+        if: steps.gate.outputs.ready == 'true'
+        run: npm run package:prod
+      - name: Deploy to Cloudflare Pages
+        if: steps.gate.outputs.ready == 'true'
+        run: node scripts/deploy.mjs --run
+      - name: Check the live sites
+        if: steps.gate.outputs.ready == 'true'
+        run: npm run check:live
