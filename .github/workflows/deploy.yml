@@ -61,7 +61,17 @@ jobs:
         run: npm run package:prod
       - name: Deploy to Cloudflare Pages
         if: steps.gate.outputs.ready == 'true'
-        run: node scripts/deploy.mjs --run
+        run: |
+          set -o pipefail
+          node scripts/deploy.mjs --run 2>&1 | tee deploy.log
+      # Job logs of a public repo need a GitHub sign-in; annotations do not.
+      # Repeat the end of a failed deploy as one annotation so it can be read anywhere.
+      - name: Show why the deploy failed
+        if: failure() && steps.gate.outputs.ready == 'true'
+        run: |
+          [ -f deploy.log ] || exit 0
+          tail -n 25 deploy.log | sed 's/\x1b\[[0-9;]*m//g' | awk 'BEGIN{ORS="%0A"} {gsub(/%/,"%25"); print}' > tail.txt
+          echo "::error title=Deploy to Cloudflare Pages failed::$(cat tail.txt)"
       - name: Check the live sites
         if: steps.gate.outputs.ready == 'true'
         run: npm run check:live

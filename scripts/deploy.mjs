@@ -3,7 +3,7 @@
 //   node scripts/deploy.mjs [--profile production] [--out dist]          print the commands
 //   node scripts/deploy.mjs [--profile production] [--out dist] --run    run them in order
 //
-// wrangler is run ad hoc through npx and is never added to package.json. Refuses a dist that
+// wrangler is run ad hoc through npx (--yes: no install prompt in CI) and is never added to package.json. Refuses a dist that
 // was packaged for another profile or for origins that changed since (see PROFILE.json).
 
 import { spawn } from "node:child_process";
@@ -62,7 +62,7 @@ export async function buildDeployPlan({ config, profileName = "production", out 
       site,
       project,
       dir,
-      args: ["wrangler", "pages", "deploy", dir, "--project-name", project, "--branch", "main"],
+      args: ["--yes", "wrangler", "pages", "deploy", dir, "--project-name", project, "--branch", "main"],
     });
   }
   return plan;
