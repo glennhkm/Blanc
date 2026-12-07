@@ -102,8 +102,8 @@ test("receipts section reports integrity, never personal data", () => {
   const model = buildXrayModel(
     {
       receipts: [
-        { claimCode: "BLC-WG-204-ABCD", venueName: "Windbell Grand Hotel", signatureValid: true, pickupDesk: "Lobby" },
-        { claimCode: "BLC-AF-102-WXYZ", venueName: "Alderfield Airport", signatureValid: false },
+        { claimCode: "BLC-WG-204-ABCD", venueName: "Windbell Grand Hotel", integrityValid: true, pickupDesk: "Lobby" },
+        { claimCode: "BLC-AF-102-WXYZ", venueName: "Alderfield Airport", integrityValid: false },
         { claimCode: 7 },
       ],
     },

@@ -54,7 +54,7 @@ test("VenueStore.search performs blind search and returns safe candidate prompt"
   assert.ok(!JSON.stringify(res).toLowerCase().includes("turtle"));
 });
 
-test("VenueStore.verifyAndIssueClaim validates claimant details, enforces 3-attempt lockout, and signs non-PII SHA-256 receipt", async () => {
+test("VenueStore.verifyAndIssueClaim validates claimant details, enforces 3-attempt lockout, and issues a non-PII SHA-256 receipt", async () => {
   const store = new VenueStore(DEMO_VENUE);
 
   const missingDetails = await store.verifyAndIssueClaim({
