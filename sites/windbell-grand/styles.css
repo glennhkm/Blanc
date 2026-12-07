@@ -1,0 +1,11 @@
+@import url("./kit/venue-styles.css");
+
+/* Windbell Grand Hotel: garden green. */
+:root {
+  --venue-accent: #1f7a3a;
+  --venue-accent-text: #1f7a3a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root { --venue-accent: #248a3d; --venue-accent-text: #4cd471; }
+}

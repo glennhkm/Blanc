@@ -1,0 +1,26 @@
+{
+  "name": "blanc-agentic-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Blanc \u2014 Open Agentic Web multi-origin travel lost-and-found network with blind vault search and code-verified claims.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "vendor:check": "node scripts/vendor-upstream.mjs --check",
+    "sync-runtime": "node scripts/sync-runtime.mjs",
+    "check-runtime": "node scripts/sync-runtime.mjs --check",
+    "sync-shared": "node scripts/sync-shared.mjs",
+    "check-shared": "node scripts/sync-shared.mjs --check",
+    "sync:all": "npm run sync-runtime && npm run sync-shared",
+    "build:networks": "node scripts/build-all.mjs",
+    "check:networks": "node scripts/build-all.mjs --check",
+    "check:all": "npm run vendor:check && npm run check-runtime && npm run check-shared && npm run check:networks && npm test",
+    "dev": "node scripts/dev-all.mjs",
+    "package:prod": "node scripts/package-dist.mjs --profile production",
+    "check:live": "node scripts/check-live.mjs --profile production"
+  }
+}

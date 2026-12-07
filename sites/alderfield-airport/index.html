@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alderfield Airport — Lost property (staff)</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="page.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="venue-header">
+    <div class="venue-brand">
+      <span class="venue-brand-title">Alderfield Airport (ALD)</span>
+      <div class="header-actions">
+        <span class="venue-badge">Staff</span>
+        <a class="header-hub-link" href="http://localhost:8080/" target="_blank" rel="noopener noreferrer">Open Blanc</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="venue-hero">
+      <h1>Lost property</h1>
+      <p class="lede">Items found at security and the gates. Travelers never browse this list: Blanc asks it blindly, and claims are proved here, on this website.</p>
+      <div class="metrics-bar">
+        <div class="metric-box"><span id="metric-total" class="metric-value">0</span><span class="metric-label">Logged</span></div>
+        <div class="metric-box"><span id="metric-sealed" class="metric-value">0</span><span class="metric-label">Sealed</span></div>
+        <div class="metric-box"><span id="metric-claimed" class="metric-value">0</span><span class="metric-label">Claimed via Blanc</span></div>
+      </div>
+    </section>
+
+    <div class="venue-grid">
+      <section class="venue-card" aria-labelledby="inventory-heading">
+        <div class="section-bar">
+          <h2 id="inventory-heading">Vault</h2>
+          <button id="reset-vault-btn" type="button" class="btn-secondary">Reset demo</button>
+        </div>
+        <div id="vault-inventory-list" class="vault-inventory" aria-live="polite"></div>
+      </section>
+
+      <div>
+        <section class="venue-card" aria-labelledby="intake-heading">
+          <h2 id="intake-heading">Log a found item</h2>
+          <p class="muted small">Blanc can find it as soon as it is sealed.</p>
+          <form id="staff-intake-form">
+            <p id="intake-feedback" hidden role="status"></p>
+            <div class="intake-grid">
+              <div class="field-row">
+                <label for="intake-category">Category</label>
+                <select id="intake-category" name="category"></select>
+              </div>
+              <div class="field-row">
+                <label for="intake-color">Primary color</label>
+                <input id="intake-color" name="color" type="text" placeholder="e.g. blue" required maxlength="32">
+              </div>
+              <div class="field-row">
+                <label for="intake-keywords">Visible keywords</label>
+                <input id="intake-keywords" name="keywords" type="text" placeholder="e.g. leather pouch" maxlength="80">
+              </div>
+              <div class="field-row">
+                <label for="intake-date">Found date</label>
+                <input id="intake-date" name="foundDate" type="date" value="2026-12-02">
+              </div>
+              <div class="field-row intake-wide">
+                <label for="intake-prompt">Secret verification question</label>
+                <input id="intake-prompt" name="challengePrompt" type="text" placeholder="e.g. What initials are stamped inside?" required maxlength="180">
+              </div>
+              <div class="field-row intake-wide">
+                <label for="intake-secret">Secret answer (sealed, never shown)</label>
+                <input id="intake-secret" name="secretAnswer" type="text" placeholder="e.g. JKL" required maxlength="100">
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">Seal item</button>
+          </form>
+        </section>
+
+        <aside class="venue-card" aria-labelledby="desk-heading">
+          <h2 id="desk-heading">Lost Property Desk</h2>
+          <dl class="facts-list">
+            <dt>Location</dt><dd id="venue-location"></dd>
+            <dt>Desk</dt><dd id="venue-desk"></dd>
+            <dt>Hours</dt><dd id="venue-hours"></dd>
+            <dt>Phone</dt><dd id="venue-phone"></dd>
+            <dt>Retention</dt><dd id="venue-retention"></dd>
+            <dt>Claim lockout</dt><dd id="venue-lockout"></dd>
+          </dl>
+        </aside>
+      </div>
+    </div>
+
+    <section id="receipt-panel" class="venue-card receipt-card" hidden aria-live="polite"></section>
+
+    <details id="assistant" class="venue-card staff-copilot">
+      <summary>Staff AI assistant <span class="muted">· optional, your own key</span></summary>
+      <p id="assistant-status" class="muted small" role="status">Connecting runtime…</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </details>
+  </main>
+
+  <footer class="venue-footer">
+    Alderfield Airport is a fictional demo venue. It runs the open Blanc Vault Protocol v1 (MVP Profile 0.3).
+  </footer>
+</body>
+</html>

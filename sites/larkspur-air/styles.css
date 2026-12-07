@@ -1,0 +1,11 @@
+@import url("./kit/venue-styles.css");
+
+/* Larkspur Air: ember. */
+:root {
+  --venue-accent: #c4410f;
+  --venue-accent-text: #b83c0e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root { --venue-accent: #c4410f; --venue-accent-text: #ff8a5c; }
+}

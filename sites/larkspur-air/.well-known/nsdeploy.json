@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "larkspur_vault",
+      "front_man": "larkspur_vault_assistant",
+      "aliases": [
+        "larkspur_vault",
+        "larkspur_vault_assistant"
+      ],
+      "url": "larkspur_vault"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

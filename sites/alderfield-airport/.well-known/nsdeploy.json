@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "alderfield_vault",
+      "front_man": "alderfield_vault_assistant",
+      "aliases": [
+        "alderfield_vault",
+        "alderfield_vault_assistant"
+      ],
+      "url": "alderfield_vault"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

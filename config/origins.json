@@ -1,0 +1,22 @@
+{
+  "profiles": {
+    "local": {
+      "blanc": "http://localhost:8080",
+      "alderfield": "http://127.0.0.1:8081",
+      "larkspur": "http://[::1]:8082",
+      "windbell": "http://127.0.0.1:8083"
+    },
+    "production": {
+      "blanc": "https://blanc-travel.pages.dev",
+      "alderfield": "https://alderfield-airport.pages.dev",
+      "larkspur": "https://larkspur-air.pages.dev",
+      "windbell": "https://windbell-grand.pages.dev"
+    }
+  },
+  "sites": {
+    "blanc": { "dir": "sites/blanc", "hocon": "blanc_investigator.hocon", "pagesProject": "blanc-travel" },
+    "alderfield": { "dir": "sites/alderfield-airport", "hocon": "alderfield_vault.hocon", "pagesProject": "alderfield-airport" },
+    "larkspur": { "dir": "sites/larkspur-air", "hocon": "larkspur_vault.hocon", "pagesProject": "larkspur-air" },
+    "windbell": { "dir": "sites/windbell-grand", "hocon": "windbell_vault.hocon", "pagesProject": "windbell-grand" }
+  }
+}
