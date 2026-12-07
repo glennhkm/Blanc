@@ -70,7 +70,9 @@ jobs:
         if: failure() && steps.gate.outputs.ready == 'true'
         run: |
           [ -f deploy.log ] || exit 0
-          tail -n 25 deploy.log | sed 's/\x1b\[[0-9;]*m//g' | awk 'BEGIN{ORS="%0A"} {gsub(/%/,"%25"); print}' > tail.txt
+          # Only error lines: wrangler's own diagnostics also print account names and emails.
+          sed 's/\x1b\[[0-9;]*m//g' deploy.log | grep -E 'ERROR|error \[code|Authentication|permission' | grep -v '@' | tail -n 8 \
+            | awk 'BEGIN{ORS="%0A"} {gsub(/%/,"%25"); print}' > tail.txt
           echo "::error title=Deploy to Cloudflare Pages failed::$(cat tail.txt)"
       - name: Check the live sites
         if: steps.gate.outputs.ready == 'true'
