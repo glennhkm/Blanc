@@ -33,10 +33,10 @@ test("plans one wrangler pages deploy per site, in config order, on branch main"
       ["blanc-travel", "alderfield-airport", "larkspur-air", "windbell-grand"]
     );
     assert.deepEqual(plan[0].args, [
-      "wrangler", "pages", "deploy", path.join(out, "blanc"),
+      "--yes", "wrangler", "pages", "deploy", path.join(out, "blanc"),
       "--project-name", "blanc-travel", "--branch", "main",
     ]);
-    assert.match(formatCommand(plan[0]), /^npx wrangler pages deploy .+ --project-name blanc-travel --branch main$/);
+    assert.match(formatCommand(plan[0]), /^npx --yes wrangler pages deploy .+ --project-name blanc-travel --branch main$/);
   } finally {
     await rm(out, { recursive: true, force: true });
   }
@@ -89,8 +89,8 @@ test("--run executes sequentially and stops at the first failure", async () => {
     const plan = await buildDeployPlan({ config, profileName: "production", out });
     const calls = [];
     const exec = async (cmd, args) => {
-      calls.push(args[5]);
-      return args[5] === "alderfield-airport" ? 1 : 0;
+      calls.push(args[args.indexOf("--project-name") + 1]);
+      return args[args.indexOf("--project-name") + 1] === "alderfield-airport" ? 1 : 0;
     };
     const res = await runDeploy(plan, { exec });
     assert.equal(res.ok, false);
