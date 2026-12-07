@@ -137,9 +137,11 @@ test("Blanc manifest, compiled network, and CALL_BUDGET satisfy MVP 0.3 federati
 
   const front = network.tools.find((t) => t.name === "blanc_investigator");
   assert.ok(front, "blanc_investigator front agent must exist");
-  // Venues are searched by the search_venues site action through their bridges; only
-  // FlightRights Desk stays a peer agent the model calls.
-  assert.deepEqual(front.tools, ["https://flightrights-desk.bedir-ai.workers.dev/flightrights_desk"]);
+  // Venues are searched by the search_venues site action through their bridges. FlightRights
+  // Desk stays a peer agent, reached only through the internal baggage_rights agent.
+  assert.deepEqual(front.tools, ["baggage_rights"]);
+  const rights = network.tools.find((t) => t.name === "baggage_rights");
+  assert.deepEqual(rights.tools, ["https://flightrights-desk.bedir-ai.workers.dev/flightrights_desk"]);
   assert.deepEqual(manifest.actions.agentTools, [
     "search_venues",
     "get_investigation_state",
