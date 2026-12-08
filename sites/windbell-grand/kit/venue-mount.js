@@ -20,20 +20,35 @@ export function needsOwnKey({ publisherFunded = false, demoAvailable = true, byo
   return !(publisherFunded && demoAvailable !== false);
 }
 
-/** The status line under the assistant. */
-export function assistantStatusText({ needsKey, venueName }) {
-  return needsKey ? KEY_NEEDED_TEXT : `Connected to ${venueName}'s private vault.`;
+/**
+ * Which AI answers the desk assistant, in words for the status line above the chat.
+ * source: "none" (no AI yet), "own" (the visitor's key), "mock", or "demo" (this site's
+ * publisher-funded route, paid for with the site owner's OpenRouter key).
+ * @param {{ needsKey: boolean, byokKey?: string, mockLLM?: boolean,
+ *   demo?: { model?: string, provider?: string } | null }} state
+ * @returns {{ source: "none"|"own"|"mock"|"demo", text: string }}
+ */
+export function assistantStatus({ needsKey, byokKey = "", mockLLM = false, demo = null } = {}) {
+  if (needsKey) return { source: "none", text: KEY_NEEDED_TEXT };
+  if (mockLLM) return { source: "mock", text: "Mock AI for local tests. Nothing is sent to a model." };
+  if (byokKey && byokKey !== "demo") {
+    return { source: "own", text: "Your AI provider is in use. Your key stays in this browser." };
+  }
+  const model = typeof demo?.model === "string" ? demo.model.trim() : "";
+  const provider = typeof demo?.provider === "string" ? demo.provider.trim() : "";
+  const runs = model && provider ? `: ${model} on ${provider},` : ",";
+  return { source: "demo", text: `Demo AI${runs} paid for by this site's owner. Use is limited.` };
 }
 
 /** Asks this site's demo route whether it has a key. Any failure counts as unavailable. */
-async function demoAvailable(siteBase) {
+async function demoStatus(siteBase) {
   try {
     const res = await fetch(new URL("api/demo/v1/status", siteBase), { headers: { Accept: "application/json" } });
-    if (!res.ok) return false;
+    if (!res.ok) return null;
     const body = await res.json();
-    return body?.available === true;
+    return body && typeof body === "object" ? body : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -112,14 +127,17 @@ export async function mountVenueAssistant({ venueConfig, siteBase, container } =
 
     // The venue pays for the demo AI on its own origin (llm_router.publisher_funded), as Blanc does.
     const publisherFunded = booted.engine.top?.manifest?.llm_router?.publisher_funded === true;
+    const demo = publisherFunded ? await demoStatus(siteBase) : null;
     const needsKey = needsOwnKey({
       publisherFunded,
-      demoAvailable: publisherFunded ? await demoAvailable(siteBase) : false,
+      demoAvailable: demo?.available === true,
       byokKey: booted.engine.byokKey,
       mockLLM: booted.engine.mockLLM,
     });
     if (status) {
-      status.textContent = assistantStatusText({ needsKey, venueName: venueConfig.venueName });
+      const ai = assistantStatus({ needsKey, byokKey: booted.engine.byokKey, mockLLM: booted.engine.mockLLM, demo });
+      status.textContent = ai.text;
+      status.dataset.ai = ai.source;
     }
     if (!needsKey) {
       const first = document.querySelector("#ns-msgs .ns-msg.bot");

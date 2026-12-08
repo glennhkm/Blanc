@@ -58,6 +58,14 @@ test("the send arrow is centered on its own, not stacked with the hidden label",
   assert.match(arrow, /margin:\s*auto/);
 });
 
+test("the AI source line is a chip with a status dot: green when an AI answers, orange when none does", () => {
+  assert.match(rule(".route-status[data-ai]"), /border-radius/);
+  assert.match(rule(".route-status[data-ai]::before"), /border-radius:\s*50%/);
+  assert.match(rule('.route-status[data-ai="demo"]::before'), /background:\s*var\(--green\)/);
+  assert.match(rule('.route-status[data-ai="own"]::before'), /background:\s*var\(--green\)/);
+  assert.match(rule('.route-status[data-ai="none"]::before'), /background:\s*var\(--orange\)/);
+});
+
 test("the composer input is 16px so phones do not zoom on focus", () => {
   assert.match(rule(".route-app .ns-input"), /font-size:\s*16px/);
 });
