@@ -706,9 +706,8 @@ a.ov-row:hover .ov-label { color: var(--venue-accent-text); }
 .route-card .route-app .ns-inputbar[data-turn-active="true"] .ns-input { box-shadow: none; }
 /* The label ("Send" / "Update") stays in the button for screen readers; the arrow is drawn. */
 .route-app .ns-send {
+  position: relative;
   flex: none;
-  display: grid;
-  place-items: center;
   width: 40px;
   height: 40px;
   padding: 0;
@@ -717,10 +716,14 @@ a.ov-row:hover .ov-label { color: var(--venue-accent-text); }
   background: var(--venue-accent);
   color: #fff;
   font-size: 0;
+  line-height: 0;
   transition: transform 0.15s ease, filter 0.2s ease, opacity 0.2s ease;
 }
 .route-app .ns-send::before {
   content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: 18px;
   height: 18px;
   background: currentColor;
