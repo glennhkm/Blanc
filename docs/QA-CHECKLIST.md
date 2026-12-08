@@ -80,6 +80,7 @@ On each venue's `/staff/`, using the demo account.
 | Desk lockout | **Claim at the desk**, wrong answer three times | Locked with the message kept; **Unlock** clears it | agent | Passed 2026-12-08 (local) |
 | Desk claim | Right answer, name and contact | A claim code; **Mark handed over** moves it to Handed over | agent | Passed 2026-12-08 (local) |
 | Log item | Fill the form with a photo | A new ID; Blanc's blind search finds it at once | agent | Passed 2026-12-08 (local) |
+| Edit item | Open WG-204, **Edit**, add a photo, change the title and note, **Save changes** | Panel and catalog card show the new photo and title; History logs "edit"; Blanc's gray backpack search still finds WG-204 | agent | Passed 2026-12-08 (local) |
 | Media needs a session | Open `/media/<id>` after **Sign out** | 401 | agent | Passed 2026-12-08 (local) |
 | Masking | Claims as demo staff | Traveler details masked except the fictional sample claims | agent | Passed 2026-12-08 (local) |
 | Route check | **Route check**, ask about a gray backpack lost 2026-12-02 | The consent card names Blanc and the other two venues; reply from code | agent | Passed 2026-12-08 (local, Larkspur) |

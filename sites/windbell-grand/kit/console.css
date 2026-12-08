@@ -563,6 +563,8 @@ a.ov-row:hover .ov-label { color: var(--venue-accent-text); }
 .desk-claim h3 { margin: 0; font: 600 17px/1.25 var(--font-display); }
 .desk-claim > p { margin: 0; font-size: 13px; }
 .form-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.edit-photo-preview .photo { border-radius: 12px; }
+.edit-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .form-error { margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--pill-locked-bg); color: var(--pill-locked-ink); font-size: 13px; }
 .issued { display: grid; gap: 8px; padding: 28px 0; text-align: center; }
 .issued p { margin: 0; }

@@ -1,7 +1,7 @@
 // Item sheet: opens from its card on the right (bottom on phones) and closes back to it.
 // Secret answer and internal description stay hidden until Reveal, which is logged.
 
-import { el, fill, formatDate, formatTime, icon, statusPill } from "./console-ui.js";
+import { el, encodeWebp, fill, formatDate, formatTime, icon, statusPill } from "./console-ui.js";
 import { photoBlock } from "./console-catalog.js";
 
 export const SAMPLE_LINE = "Sample item: stays claimable for the demo";
@@ -210,7 +210,97 @@ export function createItemSheet(ctx) {
     );
 
     const claimable = item.status === "stored";
-    fill(foot, claimable ? el("button", { class: "c-btn primary", type: "button", onclick: () => deskClaim(item) }, "Claim at the desk") : el("p", { class: "muted foot-note" }, item.status === "handed_over" ? "This item has been handed over." : "This item already has a claim."));
+    fill(
+      foot,
+      el("button", { class: "c-btn", type: "button", onclick: () => editItem(item) }, "Edit"),
+      claimable
+        ? el("button", { class: "c-btn primary", type: "button", onclick: () => deskClaim(item) }, "Claim at the desk")
+        : el("p", { class: "muted foot-note" }, item.status === "handed_over" ? "This item has been handed over." : "This item already has a claim.")
+    );
+  }
+
+  /** Edit the photo, title and staff notes. What the blind search reads and the sealed question stay as logged. */
+  function editItem(item) {
+    const title = el("input", { class: "c-input", name: "title", maxlength: 60, required: true, value: item.title || "" });
+    const notes = item.staffNotes === null ? null : el("input", { class: "c-input", name: "staffNotes", maxlength: 140, value: item.staffNotes || "" });
+    const photoInput = el("input", { type: "file", accept: "image/*", class: "file-input", id: "edit-photo" });
+    const preview = el("div", { class: "edit-photo-preview" }, photoBlock(item, siteBase));
+    const photo = { value: null, remove: false, url: "" };
+    const photoMsg = el("p", { class: "hint", role: "status" }, item.photoId ? "Staff see the photo; Blanc and travelers never do." : "No photo yet.");
+    const removeBtn = el("button", { class: "c-btn quiet", type: "button", hidden: !item.photoId }, "Remove photo");
+    const err = el("p", { class: "form-error", role: "alert", hidden: true });
+    const save = el("button", { class: "c-btn primary", type: "submit" }, "Save changes");
+    const cancel = el("button", { class: "c-btn", type: "button", onclick: () => load(item.candidateId) }, "Cancel");
+
+    photoInput.addEventListener("change", async () => {
+      const file = photoInput.files?.[0];
+      if (!file) return;
+      photoMsg.textContent = "Preparing the photo…";
+      save.disabled = true;
+      const out = await encodeWebp(file);
+      save.disabled = false;
+      if (out.ok === false) {
+        photoMsg.textContent = out.reason;
+        return;
+      }
+      photo.value = out;
+      photo.remove = false;
+      if (photo.url) URL.revokeObjectURL(photo.url);
+      photo.url = URL.createObjectURL(file);
+      fill(preview, el("div", { class: "photo" }, el("img", { src: photo.url, alt: "" })));
+      photoMsg.textContent = `${out.width} × ${out.height}, ${Math.round((out.base64.length * 3) / 4 / 1024)} KB WebP. Saved when you press Save changes.`;
+      removeBtn.hidden = false;
+    });
+    removeBtn.addEventListener("click", () => {
+      photo.value = null;
+      photo.remove = Boolean(item.photoId);
+      photoInput.value = "";
+      fill(preview, el("div", { class: "photo" }, icon("photo")));
+      photoMsg.textContent = item.photoId ? "The photo will be removed when you press Save changes." : "No photo yet.";
+      removeBtn.hidden = true;
+    });
+
+    const form = el(
+      "form",
+      { class: "desk-claim edit-item", novalidate: true },
+      el("h3", {}, "Edit item"),
+      el("p", { class: "muted" }, "Category, colors, keywords, the found date and the ownership question stay as logged, so Blanc's search keeps finding this item."),
+      preview,
+      el("div", { class: "edit-photo-actions" }, photoInput, el("label", { for: "edit-photo", class: "c-btn" }, item.photoId ? "Replace photo" : "Add photo"), removeBtn),
+      photoMsg,
+      el("label", { class: "c-field" }, el("span", {}, "Title"), title),
+      notes ? el("label", { class: "c-field" }, el("span", {}, "Shelf or note"), notes) : null,
+      err,
+      el("div", { class: "form-actions" }, cancel, save)
+    );
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.hidden = true;
+      title.removeAttribute("aria-invalid");
+      const edit = { title: title.value };
+      if (notes) edit.staffNotes = notes.value;
+      if (photo.value) edit.photo = { mime: "image/webp", base64: photo.value.base64, width: photo.value.width, height: photo.value.height };
+      else if (photo.remove) edit.removePhoto = true;
+      save.disabled = true;
+      save.textContent = "Saving…";
+      const res = await api.editItem(item.candidateId, edit);
+      save.disabled = false;
+      save.textContent = "Save changes";
+      if (!res?.ok) {
+        err.hidden = false;
+        err.textContent = res?.reason || "The changes could not be saved.";
+        const bad = res?.field === "photo" ? photoInput : res?.field === "title" ? title : null;
+        bad?.setAttribute("aria-invalid", "true");
+        bad?.focus();
+        return;
+      }
+      if (photo.url) URL.revokeObjectURL(photo.url);
+      load(item.candidateId);
+      ctx.refresh?.();
+    });
+    fill(body, form);
+    fill(foot);
+    title.focus();
   }
 
   function deskClaim(item) {

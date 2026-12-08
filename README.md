@@ -91,7 +91,8 @@ same way.
   details never reach a browser without a staff session, and the agent networks still run in the
   visitor's browser.
 - **The staff console** (`/staff/` on each venue) is a sample staff page with one demo account.
-  Staff browse the photo catalog, log found items with a sealed ownership question, reveal an
+  Staff browse the photo catalog, log found items with a sealed ownership question, edit an item's
+  photo, title and notes (what the blind search reads stays as logged), reveal an
   answer (logged), unlock a lockout, claim an item at the desk, mark it handed over, and ask Blanc
   to check the rest of a traveler's route. The demo account sees traveler details masked, and the
   demo data restocks itself every 24 hours.

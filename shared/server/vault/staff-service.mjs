@@ -185,6 +185,35 @@ function itemPrefix(config, ids) {
 }
 
 /** Same checks and messages the old Staff Vault Console used, plus a title and an optional WebP photo. */
+/** A WebP photo from the console ({ mime, base64, width, height }), or null when none was sent. */
+function checkPhoto(p) {
+  if (p === undefined || p === null) return { ok: true, photo: null };
+  const bytes = p && p.mime === "image/webp" ? base64ToBytes(p.base64) : null;
+  if (!bytes || !isWebp(bytes)) return { ok: false, field: "photo", reason: "The photo must be a WebP image." };
+  if (bytes.length > MAX_PHOTO_BYTES) return { ok: false, field: "photo", reason: "This photo is too large. Try a smaller one." };
+  return { ok: true, photo: { bytes, width: Math.max(0, Math.min(10_000, Number(p.width) || 0)), height: Math.max(0, Math.min(10_000, Number(p.height) || 0)) } };
+}
+
+/**
+ * Edits staff may make to an existing item: the title, the staff notes and the photo. What the blind search reads
+ * (category, colors, keywords, found date) and the sealed question stay as logged. A field left out stays unchanged.
+ * @returns {{ ok: true, title?: string, staffNotes?: string, photo: object | null, removePhoto: boolean } | { ok: false, field: string, reason: string }}
+ */
+export function checkEdit(raw) {
+  const input = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  const out = { ok: true, photo: null, removePhoto: input.removePhoto === true };
+  if (input.title !== undefined) {
+    const title = String(input.title ?? "").trim();
+    if (!title) return { ok: false, field: "title", reason: "Enter a short title." };
+    out.title = title.slice(0, 60);
+  }
+  if (input.staffNotes !== undefined) out.staffNotes = String(input.staffNotes ?? "").trim().slice(0, 140);
+  const photoCheck = checkPhoto(input.photo);
+  if (!photoCheck.ok) return photoCheck;
+  out.photo = photoCheck.photo;
+  return out;
+}
+
 export function checkIntake(raw) {
   const input = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
   const category = String(input.category ?? "").trim().toLowerCase();
@@ -205,14 +234,9 @@ export function checkIntake(raw) {
   }
   const title = String(input.title ?? "").trim().slice(0, 60) || `${colors[0][0].toUpperCase()}${colors[0].slice(1)} ${category}`;
   const keywords = String(input.keywords ?? "").split(/[\s,]+/).map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 8);
-  let photo = null;
-  if (input.photo !== undefined && input.photo !== null) {
-    const p = input.photo;
-    const bytes = p && p.mime === "image/webp" ? base64ToBytes(p.base64) : null;
-    if (!bytes || !isWebp(bytes)) return { ok: false, field: "photo", reason: "The photo must be a WebP image." };
-    if (bytes.length > MAX_PHOTO_BYTES) return { ok: false, field: "photo", reason: "This photo is too large. Try a smaller one." };
-    photo = { bytes, width: Math.max(0, Math.min(10_000, Number(p.width) || 0)), height: Math.max(0, Math.min(10_000, Number(p.height) || 0)) };
-  }
+  const photoCheck = checkPhoto(input.photo);
+  if (!photoCheck.ok) return photoCheck;
+  const photo = photoCheck.photo;
   return {
     ok: true,
     item: {
@@ -452,6 +476,38 @@ export async function staffRoute(ctx, session) {
     }
 
     if (method !== "POST") return refuse(405, "This method is not allowed here.");
+    if (action === "edit") {
+      const body = await readJson(request, INTAKE_BODY_BYTES);
+      if (!body.ok) return body.response;
+      const edit = checkEdit(body.value);
+      if (!edit.ok) return json(400, edit);
+      const title = edit.title ?? row.title;
+      const staffNotes = edit.staffNotes ?? row.staff_notes;
+      let photoId = row.photo_id || null;
+      const statements = [];
+      if (edit.photo || edit.removePhoto) {
+        const old = photoId;
+        photoId = edit.photo ? randomId("p") : null;
+        if (edit.photo) {
+          statements.push({
+            sql: "INSERT INTO photos (id, mime, bytes, width, height, is_seed, created_at) VALUES (?, 'image/webp', ?, ?, ?, 0, ?)",
+            params: [photoId, edit.photo.bytes, edit.photo.width, edit.photo.height, now()],
+          });
+        }
+        if (old) {
+          statements.push({
+            sql: "DELETE FROM photos WHERE id = ? AND id NOT IN (SELECT photo_id FROM items WHERE photo_id IS NOT NULL AND candidate_id <> ?)",
+            params: [old, id],
+          });
+        }
+      }
+      statements.push(
+        { sql: "UPDATE items SET title = ?, staff_notes = ?, photo_id = ? WHERE candidate_id = ?", params: [title, staffNotes, photoId, id] },
+        { sql: "INSERT INTO events (at, kind, staff_id, candidate_id, detail) VALUES (?, 'edit', ?, ?, '')", params: [now(), session.staffId, id] }
+      );
+      await db.batch(statements);
+      return json(200, { ok: true, item: { candidateId: id, title, photoId } });
+    }
     if (demoBlocked && ["reveal", "unlock", "handover"].includes(action)) return refuse(403, DEMO_OFF_LIMITS);
     if (action === "reveal") {
       await logEvent(db, now, "reveal", session.staffId, id);
