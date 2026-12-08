@@ -87,7 +87,6 @@ function createShell({ root, api, venueConfig, siteBase, session, mountAssistant
       return a;
     });
 
-  const initials = venueInitials(venueConfig.venueName);
   const who = String(session.displayName);
   const titleText = el("span", {}, "");
   const title = el("span", { class: "topbar-title" }, titleText, el("span", { class: "topbar-venue" }, ` · ${venueConfig.venueName}`));
@@ -117,7 +116,7 @@ function createShell({ root, api, venueConfig, siteBase, session, mountAssistant
         el(
           "div",
           { class: "sidebar-brand" },
-          el("span", { class: "venue-mark", "aria-hidden": "true" }, initials),
+          el("span", { class: "venue-mark", "aria-hidden": "true" }),
           el("span", {}, el("strong", {}, venueConfig.venueName), el("small", {}, "Lost property desk"))
         ),
         makeNav(),
@@ -129,7 +128,7 @@ function createShell({ root, api, venueConfig, siteBase, session, mountAssistant
         el(
           "header",
           { class: "topbar" },
-          el("span", { class: "venue-mark", "aria-hidden": "true" }, initials),
+          el("span", { class: "venue-mark", "aria-hidden": "true" }),
           title,
           el("span", { class: "spacer" }),
           el(

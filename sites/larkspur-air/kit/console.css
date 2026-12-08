@@ -211,7 +211,7 @@ body.console {
   box-shadow: var(--shadow-md);
   text-align: center;
 }
-.signin-card .venue-mark { margin: 0 auto 18px; width: 52px; height: 52px; border-radius: 14px; font-size: 18px; }
+.signin-card .venue-mark { display: block; margin: 0 auto 18px; width: 52px; height: 52px; border-radius: 12px; }
 .signin-card h1 { font-size: 24px; }
 .signin-card .lede { margin: 6px 0 26px; color: var(--ink-2); font-size: 15px; }
 .signin-or {
@@ -232,16 +232,13 @@ body.console {
 
 /* ---------------------------------------------------------------- venue mark */
 
+/* The venue's own mark (sites/<venue>/icon.svg), drawn with its accent and rounded corners. */
 .venue-mark {
-  display: inline-grid;
-  place-items: center;
+  display: inline-block;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
-  background: var(--venue-accent);
-  color: #fff;
-  font: 700 12px/1 var(--font-display);
-  letter-spacing: 0.02em;
+  border-radius: 7px;
+  background: url("../icon.svg") center / cover no-repeat;
   flex: none;
 }
 
@@ -814,7 +811,7 @@ a.ov-row:hover .ov-label { color: var(--venue-accent-text); }
   .shell { grid-template-columns: 1fr; }
   .sidebar { display: none; }
   .topbar { padding: 0 16px; }
-  .topbar .venue-mark { display: inline-grid; width: 28px; height: 28px; font-size: 11px; }
+  .topbar .venue-mark { display: inline-block; width: 28px; height: 28px; border-radius: 6.5px; }
   .topbar-title .topbar-venue,
   .staff-chip .who,
   .staff-chip .tag { display: none; }
