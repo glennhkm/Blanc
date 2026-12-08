@@ -185,3 +185,11 @@ test("a right answer does not use up an attempt", async () => {
   assert.equal(Number(row.attempts), 2);
   assert.equal(row.locked, 0);
 });
+
+test("a right answer on the first try leaves no empty attempt row", async () => {
+  const { db, service } = await setup();
+  assert.equal((await service.claim({ candidateId: "WG-204", secretAnswer: "green turtle", ...claimant }, visitor("v:a"))).ok, true);
+  await insertStaffItem(db);
+  assert.equal((await service.claim({ candidateId: "WG-310", secretAnswer: "kiwi", ...claimant }, visitor("v:b"))).ok, true);
+  assert.equal((await db.first("SELECT COUNT(*) AS n FROM claim_attempts")).n, 0);
+});
