@@ -50,6 +50,14 @@ test("the composer is one pill with a round send button", () => {
   assert.match(rule(".route-app .ns-send"), /border-radius:\s*50%/);
 });
 
+test("the send arrow is centered on its own, not stacked with the hidden label", () => {
+  assert.match(rule(".route-app .ns-send"), /position:\s*relative/);
+  const arrow = rule(".route-app .ns-send::before");
+  assert.match(arrow, /position:\s*absolute/);
+  assert.match(arrow, /inset:\s*0/);
+  assert.match(arrow, /margin:\s*auto/);
+});
+
 test("the composer input is 16px so phones do not zoom on focus", () => {
   assert.match(rule(".route-app .ns-input"), /font-size:\s*16px/);
 });
