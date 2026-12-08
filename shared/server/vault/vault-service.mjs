@@ -186,10 +186,17 @@ export function createVaultService({ db, config, now = Date.now }) {
       const counted = !verdict.ok && reserved && state.attempts > before;
       if (reserved && !counted) {
         // A right answer, or a refusal that is not a wrong answer (empty, too long): give the attempt back.
-        await db.run(
-          "UPDATE claim_attempts SET attempts = MAX(attempts - 1, 0) WHERE candidate_id = ? AND visitor_key = ?",
-          item.candidateId, attemptKey
-        );
+        // Drop the row when nothing is left on it, so a first-try right answer leaves no empty attempt row.
+        await db.batch([
+          {
+            sql: "UPDATE claim_attempts SET attempts = MAX(attempts - 1, 0) WHERE candidate_id = ? AND visitor_key = ?",
+            params: [item.candidateId, attemptKey],
+          },
+          {
+            sql: "DELETE FROM claim_attempts WHERE candidate_id = ? AND visitor_key = ? AND attempts = 0 AND locked = 0",
+            params: [item.candidateId, attemptKey],
+          },
+        ]);
       }
       if (!verdict.ok) {
         const statements = [

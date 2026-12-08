@@ -65,8 +65,17 @@ function retentionCutoff(now, retentionDays) {
   return isoDay(Date.parse(`${isoDay(now)}T00:00:00Z`) - Number(retentionDays || 0) * DAY_MS);
 }
 
+/**
+ * What the console shows for an item (alias `i`). A sample item stays claimable for everyone, so its stored status
+ * never changes; the console shows its latest real claim instead (claimed or handed over), until a reset removes it.
+ */
+const EFFECTIVE_STATUS = `CASE WHEN i.is_seed = 1 THEN COALESCE((
+    SELECT CASE WHEN c.handed_over_at IS NULL THEN 'claimed' ELSE 'handed_over' END FROM claims c
+     WHERE c.candidate_id = i.candidate_id AND c.is_seed = 0 ORDER BY c.issued_at DESC, c.created_at DESC, c.rowid DESC LIMIT 1
+  ), 'stored') ELSE i.status END`;
+
 function displayStatus(row, cutoff) {
-  if (row.is_seed === 1) return "stored";
+  if (row.is_seed === 1) return row.eff_status || "stored";
   if (row.status === "stored" && row.found_date < cutoff) return "expired";
   return row.status;
 }
@@ -285,7 +294,7 @@ export async function staffRoute(ctx, session) {
     const one = async (sql, ...p) => Number((await db.first(sql, ...p))?.n || 0);
     const dayStart = Date.parse(`${isoDay(now())}T00:00:00Z`);
     const counts = {
-      stored: await one("SELECT COUNT(*) AS n FROM items WHERE status = 'stored' AND (is_seed = 1 OR found_date >= ?)", cutoff),
+      stored: await one(`SELECT COUNT(*) AS n FROM items i WHERE ${EFFECTIVE_STATUS} = 'stored' AND (i.is_seed = 1 OR i.found_date >= ?)`, cutoff),
       awaiting: await one(
         "SELECT COUNT(*) AS n FROM items i WHERE i.status = 'stored' AND (i.is_seed = 1 OR i.found_date >= ?) AND NOT EXISTS (SELECT 1 FROM claims c WHERE c.candidate_id = i.candidate_id)",
         cutoff
@@ -351,18 +360,18 @@ export async function staffRoute(ctx, session) {
         where.push("is_seed = 0 AND status = 'stored' AND found_date < ?");
         params.push(cutoff);
       } else if (status === "stored") {
-        where.push("status = 'stored' AND (is_seed = 1 OR found_date >= ?)");
+        where.push(`${EFFECTIVE_STATUS} = 'stored' AND (is_seed = 1 OR found_date >= ?)`);
         params.push(cutoff);
       } else if (status) {
-        where.push("status = ?");
+        where.push(`${EFFECTIVE_STATUS} = ?`);
         params.push(status);
       }
       const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
       const limit = Math.max(1, Math.min(60, Number(q.get("limit")) || 30));
       const offset = Math.max(0, Number(q.get("offset")) || 0);
-      const total = Number((await db.first(`SELECT COUNT(*) AS n FROM items ${clause}`, ...params))?.n || 0);
+      const total = Number((await db.first(`SELECT COUNT(*) AS n FROM items i ${clause}`, ...params))?.n || 0);
       const rows = await db.all(
-        `SELECT i.candidate_id, i.title, i.category, i.colors, i.found_date, i.status, i.photo_id, i.is_seed,
+        `SELECT i.candidate_id, i.title, i.category, i.colors, i.found_date, i.status, i.photo_id, i.is_seed, ${EFFECTIVE_STATUS} AS eff_status,
                 (SELECT COUNT(*) FROM claims c WHERE c.candidate_id = i.candidate_id) AS claim_count
            FROM items i ${clause} ORDER BY i.found_date DESC, i.candidate_id LIMIT ? OFFSET ?`,
         ...params, limit, offset
@@ -425,7 +434,7 @@ export async function staffRoute(ctx, session) {
   // /api/staff/items/:id[/action]
   if (sub[0] === "items" && (sub.length === 2 || sub.length === 3)) {
     const id = String(sub[1] || "").trim().toUpperCase();
-    const row = await db.first("SELECT * FROM items WHERE candidate_id = ?", id);
+    const row = await db.first(`SELECT i.*, ${EFFECTIVE_STATUS} AS eff_status FROM items i WHERE i.candidate_id = ?`, id);
     if (!row) return refuse(404, `No vault record found for ID "${id}".`);
     const action = sub[2] || "";
     const demoBlocked = session.isDemo && !(await demoMayTouch(db, row));

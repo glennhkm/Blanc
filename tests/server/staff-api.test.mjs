@@ -350,3 +350,28 @@ test("every account, demo included, can edit any item", async () => {
   assert.equal(res.status, 200);
   assert.equal((await (await call(`/api/staff/items/${item.candidateId}`, { cookie: staff })).json()).item.staffNotes, newItem.staffNotes, "demo cannot see or blank the hidden notes by leaving them out");
 });
+
+test("a sample item shows its latest claim's status in the console, and stays claimable for everyone", async () => {
+  const { call, demo } = await setup();
+  const status = async () => (await (await call("/api/staff/items/WG-204", { cookie: demo })).json()).item.status;
+  const listed = async (q = "") => (await (await call(`/api/staff/items?q=WG-204${q}`, { cookie: demo })).json()).items.map((i) => `${i.candidateId}:${i.status}`);
+  const stored0 = (await (await call("/api/staff/overview", { cookie: demo })).json()).counts.stored;
+  assert.equal(await status(), "stored");
+  const desk = await (await call("/api/staff/claims", { method: "POST", cookie: demo, body: { candidateId: "WG-204", secretAnswer: "green turtle", claimantName: "Ana Lee", claimantContact: "ana@example.org" } })).json();
+  assert.equal(desk.ok, true);
+  assert.equal(await status(), "claimed");
+  assert.deepEqual(await listed(), ["WG-204:claimed"]);
+  assert.deepEqual(await listed("&status=claimed"), ["WG-204:claimed"]);
+  assert.deepEqual(await listed("&status=stored"), []);
+  assert.equal((await (await call("/api/staff/overview", { cookie: demo })).json()).counts.stored, stored0 - 1);
+  await call("/api/staff/items/WG-204/handover", { method: "POST", cookie: demo, body: { claimCode: desk.publicReceipt.claimCode } });
+  assert.equal(await status(), "handed_over");
+  const detail = (await (await call("/api/staff/items/WG-204", { cookie: demo })).json()).item;
+  assert.equal(detail.isSeed, true);
+  const search = await (await call("/api/public/search", { method: "POST", body: { category: "backpack", color: "gray", date: "2026-12-02" } })).json();
+  assert.ok(search.candidates.some((c) => c.candidateId === "WG-204"), "still found by Blanc");
+  assert.equal((await (await publicClaim(call)).json()).ok, true, "still claimable online");
+  assert.equal(await status(), "claimed", "the latest claim decides");
+  await call("/api/staff/demo/reset", { method: "POST", cookie: demo });
+  assert.equal(await status(), "stored", "a demo reset puts it back");
+});

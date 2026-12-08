@@ -209,7 +209,8 @@ export function createItemSheet(ctx) {
         : null
     );
 
-    const claimable = item.status === "stored";
+    // Sample items stay claimable for every judge, whatever their latest claim shows.
+    const claimable = item.isSeed || item.status === "stored";
     fill(
       foot,
       el("button", { class: "c-btn", type: "button", onclick: () => editItem(item) }, "Edit"),
