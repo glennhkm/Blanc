@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildLiveChecks, runPartnerChecks, checkHeaders, HEADER_RULES } from "../../scripts/check-live.mjs";
+import { buildLiveChecks, runPartnerChecks, checkHeaders, checkVenueServers, HEADER_RULES } from "../../scripts/check-live.mjs";
 import { loadOriginsConfig } from "../../scripts/package-dist.mjs";
 import { PATHS } from "../../scripts/paths.mjs";
 
@@ -14,6 +14,7 @@ test("checks each venue from the Blanc origin, and Blanc itself, with the vendor
       ["https://larkspur-air.pages.dev/larkspur_vault", "--origin", "https://blanc-travel.pages.dev"],
       ["https://windbell-grand.pages.dev/windbell_vault", "--origin", "https://blanc-travel.pages.dev"],
       ["https://blanc-travel.pages.dev/blanc_investigator"],
+      ["https://blanc-travel.pages.dev/route/blanc_route_check", "--origin", "https://larkspur-air.pages.dev"],
     ]
   );
   for (const c of checks) assert.equal(c.args[0], PATHS.checkPartner);
@@ -28,6 +29,7 @@ test("a partner check fails on a non-zero exit or any ERROR: line; warnings are 
     larkspur: { code: 0, stdout: "ERROR: bridge missing\nOK: callable\n" },
     windbell: { code: 1, stdout: "" },
     blanc: { code: 0, stdout: "OK: callable\n" },
+    "blanc/route": { code: 0, stdout: "OK: callable\n" },
   };
   const res = await runPartnerChecks(checks, { exec: async (args, check) => outputs[check.site] });
   assert.equal(res.ok, false);
@@ -115,4 +117,40 @@ test("a network failure is a problem, not a crash", async () => {
   });
   assert.equal(res.ok, false);
   assert.match(res.problems[0], /fetch failed/);
+});
+
+function fakeServer(overrides = {}) {
+  return async (url) => {
+    const { pathname } = new URL(url);
+    const status = overrides[pathname] ?? { "/api/public/info": 200, "/_worker.js/seed.mjs": 404, "/media/x": 401, "/staff/": 200 }[pathname] ?? 404;
+    const body = pathname === "/api/public/info" ? JSON.stringify({ ok: status === 200 }) : "";
+    return new Response(body, { status, headers: { "content-type": "application/json" } });
+  };
+}
+
+test("venue servers: public info answers, the seed is private, media needs a session, the console loads", async () => {
+  const config = await loadOriginsConfig();
+  const seen = [];
+  const good = await checkVenueServers({
+    config,
+    profileName: "production",
+    fetchImpl: async (url, init) => {
+      seen.push(url);
+      return fakeServer()(url, init);
+    },
+  });
+  assert.equal(good.ok, true, JSON.stringify(good.problems));
+  assert.equal(good.checked, 12);
+  assert.ok(seen.includes(`${config.profiles.production.alderfield}/_worker.js/seed.mjs`));
+  assert.ok(!seen.some((u) => u.startsWith(config.profiles.production.blanc)), "Blanc has no venue server");
+
+  const leaky = await checkVenueServers({ config, profileName: "production", fetchImpl: fakeServer({ "/_worker.js/seed.mjs": 200 }) });
+  assert.equal(leaky.ok, false);
+  assert.ok(leaky.problems.some((p) => /seed\.mjs/.test(p)));
+
+  const open = await checkVenueServers({ config, profileName: "production", fetchImpl: fakeServer({ "/media/x": 404 }) });
+  assert.ok(open.problems.some((p) => /media\/x: expected 401/.test(p)));
+
+  const down = await checkVenueServers({ config, profileName: "production", fetchImpl: fakeServer({ "/api/public/info": 503 }) });
+  assert.ok(down.problems.some((p) => /api\/public\/info/.test(p)));
 });

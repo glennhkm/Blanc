@@ -61,7 +61,8 @@ function errorMessage(err) {
   return text ? text.slice(0, 200) : "Could not reach venue.";
 }
 
-function evaluateReply(venue, reply) {
+/** Judge one venue reply: matched (sanitized candidates), no_match, or error with a reason. */
+export function evaluateReply(venue, reply) {
   if (!reply || typeof reply !== "object" || Array.isArray(reply)) {
     return { status: "error", reason: "Venue returned an invalid reply." };
   }

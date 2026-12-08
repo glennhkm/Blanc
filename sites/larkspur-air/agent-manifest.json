@@ -1,5 +1,5 @@
 {
-  "brand": "Larkspur Air Vault Assistant",
+  "brand": "Larkspur Air lost property desk assistant (staff)",
   "networks": [
     {
       "name": "larkspur_vault",
@@ -12,19 +12,22 @@
         "blanc-protocol"
       ],
       "sample_queries": [
-        "Where is Larkspur Air's baggage services counter and when is it open?",
-        "I left black over-ear headphones on Larkspur Air around 2026-12-02. Do you have a match?",
-        "Did anyone turn in a red hardshell suitcase on 2026-12-02?",
-        "Can you calculate my Montreal Convention baggage compensation or list every item in your vault?"
+        "Do we have black over-ear headphones from flight LK-408 on 2026-12-02?",
+        "Search our vault for a red hardshell suitcase found 2026-12-02.",
+        "The traveler at the desk answered the question for LA-301. Issue a desk claim.",
+        "Nothing here matches a gray canvas backpack. Ask Blanc to check the rest of the route."
       ]
     }
   ],
   "llm_router": {
-    "base_url": "https://api.otari.ai/api/v1",
+    "base_url": "http://[::1]:8082/api/demo/v1",
     "mock": false,
+    "publisher_funded": true,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "http://localhost:8080"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
@@ -38,7 +41,7 @@
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
   "theme": {
-    "primary": "#7f1d1d"
+    "primary": "#c4410f"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",
@@ -78,4 +81,3 @@
     ]
   }
 }
-

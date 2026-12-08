@@ -6,6 +6,8 @@
 //    and against Blanc itself. Any non-zero exit or "ERROR:" line fails; warnings are printed.
 // 2. Checks the response headers a calling browser needs: CORS on the public agent files,
 //    a strict CSP on runtime/sandbox-worker.js, and a bridge page that does not block framing.
+// 3. Checks each venue's private server: public info answers, _worker.js/ (the seed) is never
+//    served, staff media needs a session, and the staff console loads.
 // Exits 1 on any failure.
 
 import { execFile } from "node:child_process";
@@ -31,12 +33,20 @@ export function buildLiveChecks({ config, profileName = "production" }) {
   const profile = profileOf(config, profileName);
   const entries = Object.entries(config.sites);
   const ordered = [...entries.filter(([k]) => k !== BLANC_KEY), ...entries.filter(([k]) => k === BLANC_KEY)];
-  return ordered.map(([site, entry]) => {
+  const checks = ordered.map(([site, entry]) => {
     const url = `${profile[site]}/${networkName(entry)}`;
     const args = [PATHS.checkPartner, url];
     if (site !== BLANC_KEY) args.push("--origin", profile[BLANC_KEY]);
     return { site, url, args };
   });
+  // Sub-path sites (Blanc's route check) are checked as their caller sees them.
+  for (const [site, entry] of ordered) {
+    for (const sub of entry.subsites || []) {
+      const url = `${profile[site]}/${sub.dir}/${networkName(sub)}`;
+      checks.push({ site: `${site}/${sub.dir}`, url, args: [PATHS.checkPartner, url, "--origin", profile[sub.callerSite]] });
+    }
+  }
+  return checks;
 }
 
 function execNode(args) {
@@ -117,6 +127,35 @@ export async function checkHeaders({ config, profileName = "production", fetchIm
   return { ok: problems.length === 0, checked, problems };
 }
 
+/** [path, expectation, describe] per venue. */
+export const VENUE_SERVER_RULES = Object.freeze([
+  ["/api/public/info", async (res) => (res.status === 200 && (await res.json().catch(() => null))?.ok === true ? "" : `expected 200 with ok:true, got HTTP ${res.status}`)],
+  ["/_worker.js/seed.mjs", async (res) => (res.status === 200 ? "is served: the private seed is public" : "")],
+  ["/media/x", async (res) => (res.status === 401 ? "" : `expected 401 without a session, got HTTP ${res.status}`)],
+  ["/staff/", async (res) => (res.status === 200 ? "" : `expected 200, got HTTP ${res.status}`)],
+]);
+
+export async function checkVenueServers({ config, profileName = "production", fetchImpl = globalThis.fetch }) {
+  const profile = profileOf(config, profileName);
+  const problems = [];
+  let checked = 0;
+  for (const site of Object.keys(config.sites)) {
+    if (site === BLANC_KEY) continue;
+    for (const [pathname, check] of VENUE_SERVER_RULES) {
+      const url = `${profile[site]}${pathname}`;
+      checked += 1;
+      try {
+        const res = await fetchImpl(url, { redirect: "manual", cache: "no-store", credentials: "omit" });
+        const problem = await check(res);
+        if (problem) problems.push(`${url}: ${problem}`);
+      } catch (err) {
+        problems.push(`${url}: ${err?.message || "request failed"}`);
+      }
+    }
+  }
+  return { ok: problems.length === 0, checked, problems };
+}
+
 async function main(argv) {
   const i = argv.indexOf("--profile");
   const profileName = i >= 0 ? argv[i + 1] : "production";
@@ -131,7 +170,10 @@ async function main(argv) {
     const headers = await checkHeaders({ config, profileName });
     console.log(`${headers.ok ? "OK   " : "FAIL "} headers (${headers.checked} files)`);
     for (const p of headers.problems) console.log(`      ${p}`);
-    if (!partner.ok || !headers.ok) process.exitCode = 1;
+    const servers = await checkVenueServers({ config, profileName });
+    console.log(`${servers.ok ? "OK   " : "FAIL "} venue servers (${servers.checked} requests)`);
+    for (const p of servers.problems) console.log(`      ${p}`);
+    if (!partner.ok || !headers.ok || !servers.ok) process.exitCode = 1;
   } catch (err) {
     console.error(`ERROR: ${err.message}`);
     process.exitCode = 1;

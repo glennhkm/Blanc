@@ -1,8 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createClaimWindow } from "../../shared/venue-kit/venue-claim-window.js";
-import { initVenuePage } from "../../shared/venue-kit/venue-page.js";
 import { mountVenueAssistant } from "../../shared/venue-kit/venue-mount.js";
+
+/** A venue API stub: WG-204 exists, everything else is unknown. Records claims. */
+function stubApi() {
+  const claims = [];
+  return {
+    claims,
+    async getBlindCandidate(id) {
+      return id === "WG-204"
+        ? { ok: true, candidateId: "WG-204", venueDesk: "Lobby Concierge Desk", foundDate: "2026-12-02", challengePrompt: "What charm?" }
+        : { ok: false, reason: `No vault record found for candidate ID "${id}".` };
+    },
+    async claim(input) {
+      claims.push(input);
+      return { ok: true };
+    },
+  };
+}
 
 const SAMPLE_CONFIG = {
   venueId: "windbell_grand",
@@ -14,18 +30,6 @@ const SAMPLE_CONFIG = {
   contactPhone: "+1-555-0142 (demo)",
   retentionDays: 30,
   allowedClaimOrigins: ["http://localhost:8080", "*"],
-  items: [
-    {
-      candidateId: "WG-204",
-      category: "backpack",
-      colors: ["gray", "grey"],
-      keywords: ["canvas"],
-      foundDate: "2026-12-02",
-      venueDesk: "Lobby Concierge Desk",
-      challengePrompt: "What small charm is clipped inside the front zippered pocket?",
-      secretTokenGroups: [["green"], ["turtle"]],
-    },
-  ],
 };
 
 test("createClaimWindow produces strict bridge irreversible definition with exact callerOrigins (filtering out '*')", () => {
@@ -40,18 +44,18 @@ test("createClaimWindow produces strict bridge irreversible definition with exac
   assert.deepEqual(def.inputSchema.required, ["candidateId"]);
 });
 
-test("createClaimWindow refuses unknown candidateId immediately without opening UI", () => {
-  const win = createClaimWindow(SAMPLE_CONFIG);
+test("createClaimWindow refuses unknown candidateId immediately without opening UI", async () => {
+  const win = createClaimWindow(SAMPLE_CONFIG, { api: stubApi() });
   const def = win.definition();
-  const res = def.execute({ candidateId: "NO-SUCH-ID" }, { callerOrigin: "http://localhost:8080" });
+  const res = await def.execute({ candidateId: "NO-SUCH-ID" }, { callerOrigin: "http://localhost:8080" });
   assert.equal(res.ok, false);
   assert.match(res.reason, /NO-SUCH-ID/);
 });
 
-test("createClaimWindow returns clean refusal in non-browser Node environment for valid candidateId", () => {
-  const win = createClaimWindow(SAMPLE_CONFIG);
+test("createClaimWindow returns clean refusal in non-browser Node environment for valid candidateId", async () => {
+  const win = createClaimWindow(SAMPLE_CONFIG, { api: stubApi() });
   const def = win.definition();
-  const res = def.execute({ candidateId: "WG-204" }, { callerOrigin: "http://localhost:8080" });
+  const res = await def.execute({ candidateId: "WG-204" }, { callerOrigin: "http://localhost:8080" });
   assert.equal(res.ok, false);
   assert.match(res.reason, /browser window/i);
 });
@@ -75,11 +79,15 @@ test("createClaimWindow filters out non-http(s), empty, wildcard, path-bearing, 
   assert.deepEqual(def.callerOrigins, ["http://localhost:8080", "https://blanc.example.com"]);
 });
 
-test("initVenuePage and mountVenueAssistant handle non-browser Node environment safely", async () => {
-  const page = initVenuePage(SAMPLE_CONFIG);
-  assert.equal(page.store.getPublicInfo().venueId, "windbell_grand");
-  const mounted = await mountVenueAssistant(page, SAMPLE_CONFIG, "http://127.0.0.1:8083/site.js");
+test("mountVenueAssistant handles a non-browser Node environment safely", async () => {
+  const mounted = await mountVenueAssistant({ api: stubApi(), venueConfig: SAMPLE_CONFIG, siteBase: "http://127.0.0.1:8083/" });
   assert.equal(mounted, null);
+});
+
+test("the claim window refuses a caller the venue API cannot reach, without opening UI", async () => {
+  const api = { getBlindCandidate: async () => ({ ok: false, reason: "Windbell Grand Hotel could not be reached right now." }) };
+  const res = await createClaimWindow(SAMPLE_CONFIG, { api }).definition().execute({ candidateId: "WG-204" }, { callerOrigin: "http://localhost:8080" });
+  assert.deepEqual(res, { ok: false, reason: "Windbell Grand Hotel could not be reached right now." });
 });
 
 test("createClaimWindow returns a defensive copy of callerOrigins and rejects trailing-slash or credentialed origins", () => {

@@ -1,8 +1,11 @@
 // Copies blanc/shared/protocol/ -> <site>/protocol/ (all sites)
 // and blanc/shared/venue-kit/ -> <site>/kit/ (venue sites only),
-// with --check byte-for-byte SHA-256 parity verification.
+// and blanc/shared/server/ -> <site>/server/demo-llm.mjs, <site>/_worker.js, <site>/_routes.json
+// for Blanc. Venue sites get only blanc/shared/server/venue-routes.json -> <site>/_routes.json:
+// their server (_worker.js/ with the private seed) is built into dist/ by scripts/package-dist.mjs,
+// never kept in the served source tree. With --check byte-for-byte parity verification.
 
-import { mkdir, stat } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { syncRuntime, checkRuntimeParity } from "./sync-runtime.mjs";
@@ -10,11 +13,76 @@ import { syncRuntime, checkRuntimeParity } from "./sync-runtime.mjs";
 const BLANC_ROOT = path.resolve(import.meta.dirname, "..");
 const DEFAULT_PROTOCOL_SOURCE = path.join(BLANC_ROOT, "shared", "protocol");
 const DEFAULT_VENUE_KIT_SOURCE = path.join(BLANC_ROOT, "shared", "venue-kit");
+const DEFAULT_SERVER_SOURCE = path.join(BLANC_ROOT, "shared", "server");
+
+/** Source file in shared/server -> path inside a site. */
+export const SERVER_FILES = Object.freeze([
+  ["demo-llm.mjs", "server/demo-llm.mjs"],
+  ["worker.js", "_worker.js"],
+  ["routes.json", "_routes.json"],
+]);
+
+/** Venue sites: routes only. Their _worker.js/ is built into dist/ (scripts/package-dist.mjs). */
+export const VENUE_SERVER_FILES = Object.freeze([["venue-routes.json", "_routes.json"]]);
+/** Paths a venue site must not have in its served source tree. */
+const VENUE_FORBIDDEN = Object.freeze(["_worker.js", "server"]);
+
+function isVenueSet(files) {
+  return files === VENUE_SERVER_FILES;
+}
+
+async function exists(p) {
+  try {
+    await stat(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function syncServerFiles(serverSource, siteDir, files = SERVER_FILES) {
+  if (isVenueSet(files)) {
+    for (const rel of VENUE_FORBIDDEN) await rm(path.join(siteDir, rel), { recursive: true, force: true });
+  } else {
+    await mkdir(path.join(siteDir, "server"), { recursive: true });
+  }
+  for (const [from, to] of files) {
+    await copyFile(path.join(serverSource, from), path.join(siteDir, to));
+  }
+  return files.length;
+}
+
+async function checkServerFiles(serverSource, siteDir, files = SERVER_FILES) {
+  const mismatches = [];
+  if (isVenueSet(files)) {
+    for (const rel of VENUE_FORBIDDEN) {
+      if (await exists(path.join(siteDir, rel))) mismatches.push(`server: ${rel} must not exist in a venue site (built into dist/)`);
+    }
+  }
+  for (const [from, to] of files) {
+    let expected;
+    try {
+      expected = await readFile(path.join(serverSource, from));
+    } catch {
+      mismatches.push(`server: Missing source file: ${from}`);
+      continue;
+    }
+    let actual;
+    try {
+      actual = await readFile(path.join(siteDir, to));
+    } catch {
+      mismatches.push(`server: Missing ${to}`);
+      continue;
+    }
+    if (!actual.equals(expected)) mismatches.push(`server: ${to} differs from shared/server/${from}`);
+  }
+  return mismatches;
+}
 
 export const SITE_TARGETS = [
-  { dir: "sites/alderfield-airport", includeVenueKit: true },
-  { dir: "sites/larkspur-air", includeVenueKit: true },
-  { dir: "sites/windbell-grand", includeVenueKit: true },
+  { dir: "sites/alderfield-airport", includeVenueKit: true, serverFiles: VENUE_SERVER_FILES },
+  { dir: "sites/larkspur-air", includeVenueKit: true, serverFiles: VENUE_SERVER_FILES },
+  { dir: "sites/windbell-grand", includeVenueKit: true, serverFiles: VENUE_SERVER_FILES },
   { dir: "sites/blanc", includeVenueKit: false },
 ];
 
@@ -31,6 +99,8 @@ export async function syncSiteShared(
   {
     protocolSource = DEFAULT_PROTOCOL_SOURCE,
     venueKitSource = DEFAULT_VENUE_KIT_SOURCE,
+    serverSource = DEFAULT_SERVER_SOURCE,
+    serverFiles = SERVER_FILES,
   } = {}
 ) {
   if (typeof siteDir !== "string" || siteDir.trim() === "") {
@@ -45,7 +115,8 @@ export async function syncSiteShared(
     }
     venueKitFiles = await syncRuntime(venueKitSource, path.join(siteDir, "kit"));
   }
-  return { protocolFiles, venueKitFiles };
+  const serverCount = serverSource ? await syncServerFiles(serverSource, siteDir, serverFiles) : 0;
+  return { protocolFiles, venueKitFiles, serverFiles: serverCount };
 }
 
 export async function checkSiteShared(
@@ -53,6 +124,8 @@ export async function checkSiteShared(
   {
     protocolSource = DEFAULT_PROTOCOL_SOURCE,
     venueKitSource = DEFAULT_VENUE_KIT_SOURCE,
+    serverSource = DEFAULT_SERVER_SOURCE,
+    serverFiles = SERVER_FILES,
   } = {}
 ) {
   if (typeof siteDir !== "string" || siteDir.trim() === "") {
@@ -73,6 +146,7 @@ export async function checkSiteShared(
       }
     }
   }
+  if (serverSource) mismatches.push(...(await checkServerFiles(serverSource, siteDir, serverFiles)));
   return { ok: mismatches.length === 0, mismatches };
 }
 
@@ -102,6 +176,7 @@ async function main() {
     const opts = {
       protocolSource: DEFAULT_PROTOCOL_SOURCE,
       venueKitSource: target.includeVenueKit ? DEFAULT_VENUE_KIT_SOURCE : null,
+      ...(target.serverFiles ? { serverFiles: target.serverFiles } : {}),
     };
     if (checkOnly) {
       const res = await checkSiteShared(fullDir, opts);
@@ -115,7 +190,7 @@ async function main() {
     } else {
       const counts = await syncSiteShared(fullDir, opts);
       console.log(
-        `Synced ${counts.protocolFiles} protocol + ${counts.venueKitFiles} kit files -> ${target.dir}`
+        `Synced ${counts.protocolFiles} protocol + ${counts.venueKitFiles} kit + ${counts.serverFiles} server files -> ${target.dir}`
       );
     }
   }

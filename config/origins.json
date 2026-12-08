@@ -14,9 +14,32 @@
     }
   },
   "sites": {
-    "blanc": { "dir": "sites/blanc", "hocon": "blanc_investigator.hocon", "pagesProject": "blanc-travel" },
-    "alderfield": { "dir": "sites/alderfield-airport", "hocon": "alderfield_vault.hocon", "pagesProject": "alderfield-airport" },
-    "larkspur": { "dir": "sites/larkspur-air", "hocon": "larkspur_vault.hocon", "pagesProject": "larkspur-air" },
-    "windbell": { "dir": "sites/windbell-grand", "hocon": "windbell_vault.hocon", "pagesProject": "windbell-grand" }
+    "blanc": {
+      "dir": "sites/blanc",
+      "hocon": "blanc_investigator.hocon",
+      "pagesProject": "blanc-travel",
+      "subsites": [
+        {
+          "dir": "route",
+          "hocon": "blanc_route_check.hocon",
+          "callerSite": "larkspur"
+        }
+      ]
+    },
+    "alderfield": {
+      "dir": "sites/alderfield-airport",
+      "hocon": "alderfield_vault.hocon",
+      "pagesProject": "alderfield-airport"
+    },
+    "larkspur": {
+      "dir": "sites/larkspur-air",
+      "hocon": "larkspur_vault.hocon",
+      "pagesProject": "larkspur-air"
+    },
+    "windbell": {
+      "dir": "sites/windbell-grand",
+      "hocon": "windbell_vault.hocon",
+      "pagesProject": "windbell-grand"
+    }
   }
 }

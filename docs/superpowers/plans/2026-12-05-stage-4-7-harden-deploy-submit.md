@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Use superpowers:test-driven-development for every code task and superpowers:verification-before-completion before ticking any box. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Status 2026-12-07:** the venue-to-Blanc route check (two-way composition, venue-funded demo AI) is in [2026-12-07-venue-to-blanc.md](2026-12-07-venue-to-blanc.md).
+
 **Goal:** Turn the working Stage 1–3 build (4 local origins, 89 tests) into a **winning, live, honest, and conformant** submission for The Open Agentic Web Challenge (deadline **Mon 11 Jan 2027 08:00 PT = 16:00 UTC = 23:00 WIB**; internal freeze **Sat 9 Jan 2027 23:00 WIB**).
 
 **Architecture (unchanged principles):** static, zero-dependency ESM sites; official runtime copied byte-for-byte; *code decides, model explains*; blind search over bridge (`callerOrigins: ["*"]`), claim in a venue-owned window (exact origins, `confirmsInWindow`); every dynamic DOM write via `textContent`. New in this plan: an extracted, testable **investigation runner**, a **production packaging step** that never mutates source files, a **vendored upstream** so `blanc/` becomes a standalone public repo, and a **conformance evidence pack** mapped to spec §6.

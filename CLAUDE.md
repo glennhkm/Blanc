@@ -19,7 +19,10 @@ Context for coding agents working in this folder. Read this file fully before to
 | `docs/superpowers/plans/2026-12-03-stage-1-foundation.md` … `2026-12-04-stage-3-blanc-hub.md` | Stages 1–3. Implemented, but checkboxes were not ticked |
 | `docs/superpowers/plans/2026-12-05-stage-4-7-harden-deploy-submit.md` | **Current plan. Start here.** Section 0 lists the open findings F1–F10 |
 | `shared/protocol/` | `schema.js`, `vault-engine.js` (blind search, challenge, receipts), `privacy-guard.js` (sly_data vault, PII stripping, 140-char limit) |
-| `shared/venue-kit/` | Venue store, actions, claim popup window, staff console, assistant mount |
+| `shared/venue-kit/` | Venue API client, actions, claim popup window, staff console (`console-*.js`, `console.css`), assistant mount |
+| `shared/server/` | Pages workers: `worker.js` (Blanc), `venue-worker.js` (venues), `demo-llm.mjs` (funded AI route) |
+| `shared/server/vault/` | Venue vault server: D1/`node:sqlite` adapter, schema and seed loader, public vault API, staff auth and staff API |
+| `db/seed/` | Private fictional seed per venue (secrets, notes, sample claims) and `photos/<venue>/*.webp`. Bundled only into `dist/<venue>/_worker.js/`, never served |
 | `sites/alderfield-airport`, `sites/larkspur-air`, `sites/windbell-grand` | Fictional venues (ports :8081, `[::1]`:8082, :8083) |
 | `sites/blanc/` | Hub (:8080): `page.js` (zero-key canvas), `site.js` (runtime boot / BYOK), `js/*` |
 | `scripts/` | `paths` (upstream location), `vendor-upstream`, `sync-runtime`, `sync-shared`, `build-all`, `dev-all` |

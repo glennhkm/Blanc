@@ -1,7 +1,7 @@
 # Blanc threat model
 
 What Blanc protects, against whom, how, and what is left over. "Residual" lines are honest limits of a
-static demo, not bugs to hide.
+demo, not bugs to hide.
 
 ## What is worth protecting
 
@@ -9,7 +9,9 @@ static demo, not bugs to hide.
 | --- | --- |
 | The traveler's identity and contact details | Typed only inside a venue's own window, or kept as private notes in a page-local vault on Blanc |
 | The answer that proves ownership | Typed only inside the venue's window; checked there by code |
-| What each venue holds | The venue's private vault on its own origin; only blind search results leave it |
+| What each venue holds | The venue's vault: a D1 database behind that venue's own Pages worker; only blind search results leave it without a staff session |
+| Claimant name and contact | Typed in the venue's window, stored in that venue's vault, shown only to staff with a session (masked for the demo account) |
+| Staff accounts and sessions | PBKDF2 password hashes and hashed session tokens in the venue's vault; an HttpOnly cookie in the browser |
 | The claim itself | A claim code and a SHA-256 digest of a non-personal receipt |
 | The visitor's own AI key (if they use one) | The runtime's BYOK profile in Blanc's origin storage |
 | Blanc's own AI budget | The OpenRouter key, a Cloudflare Pages secret; never in the browser or this repository |
@@ -26,15 +28,49 @@ static demo, not bugs to hide.
 
 ### 1. Impostor guessing the ownership answer
 
-- **Control:** The answer is checked by deterministic code in the venue's own window, never by a model.
-  Three wrong answers lock that item. The counter lives in the venue origin's storage and is re-read
-  before every check, so closing the window, reloading or opening another tab does not reset it. A
-  correct answer after the lockout is still refused. Two claims racing for the same item cannot both win.
-- **Evidence:** `tests/venue-kit/venue-store.test.mjs` (lockout across case variants, persistent lockout,
-  concurrent double claim); `tests/venues/venues-integration.test.mjs` (scenario 3).
-- **Residual:** Clearing that venue's site data resets the counter. A real venue keeps the counter on its
-  server, keyed to the item. The staff console says whether the lockout is held in origin storage or only
-  in memory (when storage is unavailable).
+- **Control:** The answer is checked by deterministic code on the venue's server, never by a model. Three
+  wrong answers lock that item for that visitor (a salted hash of the network address); the counter is
+  in the venue's vault, so closing the window, reloading or clearing site data does not reset it. A
+  correct answer after the lockout is still refused. Each attempt is taken atomically before the answer is checked, so parallel guesses cannot get past three. Two claims racing for the same item cannot both win.
+  At the desk, staff claims count per staff member and lock until staff choose **Unlock**.
+- **Evidence:** `tests/server/vault-service.test.mjs` (lockout, persistence, double claim);
+  `tests/server/staff-api.test.mjs` (desk lockout and Unlock); `tests/venues/venues-integration.test.mjs`.
+- **Residual:** Visitors behind one shared address (an office, a carrier NAT) share a counter.
+
+### 1a. Locking an item so its owner cannot claim it (lockout DoS)
+
+- **Control:** The lockout is per visitor, not per item, so a stranger's wrong answers do not lock the
+  owner out. Lockouts expire with the item's retention window, and staff can clear one with **Unlock**
+  (logged). The demo vault also restocks every 24 hours.
+- **Evidence:** `tests/server/vault-service.test.mjs`; `tests/server/staff-api.test.mjs`.
+- **Residual:** Someone sharing the owner's network address can still use up the owner's attempts; the
+  desk can then Unlock or check the answer in person.
+
+### 1b. Staff sign-in and sessions
+
+- **Control:** Passwords are PBKDF2-SHA-256 hashes with a per-account salt. Sessions are random tokens,
+  stored hashed, sent in an HttpOnly, SameSite=Strict cookie (`__Host-` and Secure over HTTPS), and
+  expire. Every staff write needs a same-origin `Origin` header. Each address gets five sign-in tries in
+  15 minutes, counted before the password is checked, so parallel tries cannot get past the limit.
+  Revealing a sealed answer is logged with the staff member's name. Real staff and the demo account share
+  one vault: the demo account cannot see real claimant details (masked), cannot reveal, unlock, hand over
+  or desk-claim a real staff member's item, and its reset never touches real items' claims or audit trail.
+- **Evidence:** `tests/server/auth.test.mjs`; `tests/server/staff-api.test.mjs`.
+- **Residual:** The demo account is public by design: anyone can browse the catalog (real items show only
+  their public fields), reveal sample answers or log items. That is why it is fictional, masked, scoped
+  and restocked.
+
+### 1c. Claimant details on the venue's server
+
+- **Control:** Name and contact are typed only in the venue's window and stored only in that venue's
+  vault; no search or Blanc request carries them. Only staff with a session read them, and demo sessions see
+  them masked unless they are fictional seed claims. Item photos are served only to staff with a session
+  (`/media/*` returns 401 otherwise) and never to Blanc or travelers.
+- **Evidence:** `tests/server/staff-api.test.mjs` (masking, `/media` without a session);
+  `tests/server/no-public-secrets.test.mjs`; the `package-dist` post-condition that no seed secret is in
+  any served file.
+- **Residual:** A real venue would add retention and deletion for claimant details; the demo relies on
+  the 24-hour restock.
 
 ### 2. Mapping a vault through repeated blind searches
 
@@ -92,15 +128,18 @@ static demo, not bugs to hide.
   cannot hold a secret signing key. A production venue would sign receipts server-side (for example
   ECDSA P-256) and publish its public key.
 
-### 7. Abuse of Blanc's funded AI
+### 7. Abuse of the funded AI (Blanc and the three venues)
 
-- **Control:** The demo route answers only Blanc's own page (exact `Origin`), pins the model to Claude
+- **Control:** Every site runs the same shared demo route (`shared/server/`). Each answers only its own
+  page (exact `Origin`), so one site cannot spend another's, pins the model to Claude
   Haiku 5.5, caps output at 1,024 tokens, limits request size and tool count, and rate-limits each visitor
   and all visitors together. The key is a Pages secret and is never sent to the browser. Nothing is logged.
 - **Evidence:** `tests/blanc/demo-llm.test.mjs`.
 - **Residual:** The `Origin` check stops other web pages, not a script that sets its own headers, and the
   rate counters live in one worker instance. **The hard limit is the spending limit on the OpenRouter
-  key.** When the route refuses or is busy, Blanc falls back to its deterministic search.
+  key.** All four sites share one key, so one spending limit caps them together. When the route refuses
+  or is busy, Blanc falls back to its deterministic search, and a venue page keeps its direct
+  blind-search form.
 
 ### 8. The visitor's own AI key
 
@@ -111,8 +150,36 @@ static demo, not bugs to hide.
 - **Residual:** As spec §4 notes, any script running on Blanc's origin could read it. Blanc loads no
   third-party scripts, and DOM writes use `textContent` only (a test audits every file for unsafe sinks).
 
+### 9. A venue asks Blanc to search the route
+
+- **Threat:** A venue's assistant (or a page pretending to be a venue) uses Blanc's route check to probe
+  other venues, to leak personal details, or to change something.
+- **Control:** `search_route` on Blanc's route bridge accepts only the three venue origins as exact
+  `callerOrigins`; it never searches the calling venue; it validates the input and re-sanitizes the text
+  (140 characters, personal details stripped) even though the venue already checked it; it is read-only;
+  and it returns only a public shape (venue, status, candidate ID, found date, challenge prompt), never a
+  secret answer or a staff note. On the venue, the question is checked in code before a card shows the
+  exact text, Blanc's origin and the venues Blanc will ask; Cancel or 60 seconds of silence sends nothing.
+- **Evidence:** `tests/blanc/route-search.test.mjs`, `tests/venue-kit/venue-peer-consent.test.mjs`,
+  `tests/conformance/venue-to-blanc.test.mjs`.
+- **Residual:** A venue could ask repeatedly to map other vaults; the same limits as threat 2 apply, and
+  the runtime allows at most 4 remote calls per message. A slow venue shows as "could not be reached"
+  after 8 seconds.
+
+### 10. Exhausting a venue's D1 quota
+
+- **Threat:** A script floods a venue's public search or the demo console's intake to use up the free D1
+  read and write quota, taking the vault offline.
+- **Control:** Public search is rate-limited per visitor in the worker, and claims per visitor in the
+  vault (so the claim limit holds across worker instances); requests have size
+  limits (intake 300 KB, photos 200 KB); the item list is paged (at most 60 per request). When the
+  vault is unreachable, the venue says so instead of failing silently.
+- **Evidence:** `tests/server/vault-api.test.mjs` (rate limits, size limits); `tests/server/staff-api.test.mjs`.
+- **Residual:** Rate limits count per address, so a distributed flood can still reach the quota; the
+  Cloudflare account limits are the hard stop.
+
 ## Out of scope for this demo
 
-- Real venue data, staff authentication and server-side vaults: the venues are fictional and static.
+- Real venue data: the venues and their seed items are fictional.
 - Denial of service against the static hosts.
 - A compromised browser or device.

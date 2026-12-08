@@ -1,15 +1,58 @@
-// Boots the official Open Agentic Web browser runtime on a venue site.
-// Keeps the page 100% functional even if the assistant fails to load.
+// Boots the official Open Agentic Web browser runtime inside the staff console's Route check view.
+// The console keeps working even if the assistant fails to load.
 
-export async function mountVenueAssistant(page, venueConfig, siteModuleUrl) {
-  if (typeof window === "undefined") return null;
+import { checkClaimInputs } from "../protocol/claim-inputs.js";
+import { openConfirmDialog } from "./venue-dialog.js";
+import { installVenuePeerConsent, refusedText } from "./venue-peer-consent.js";
 
-  const status = document.querySelector("#assistant-status");
-  const siteBase = new URL("./", siteModuleUrl).href;
+const KEY_NEEDED_TEXT =
+  "Assistant ready. Add an AI key in settings below; the catalog and claims work without one.";
+
+/**
+ * Whether the visitor must add their own AI key before the assistant can answer.
+ * A publisher-funded router (this venue's own /api/demo/v1) needs no key while its demo is
+ * available; a real visitor key always works because the runtime moves it to byok_router.
+ * @param {{ publisherFunded?: boolean, demoAvailable?: boolean, byokKey?: string, mockLLM?: boolean }} state
+ */
+export function needsOwnKey({ publisherFunded = false, demoAvailable = true, byokKey = "", mockLLM = false } = {}) {
+  if (mockLLM) return false;
+  if (byokKey && byokKey !== "demo") return false;
+  return !(publisherFunded && demoAvailable !== false);
+}
+
+/** The status line under the assistant. */
+export function assistantStatusText({ needsKey, venueName }) {
+  return needsKey ? KEY_NEEDED_TEXT : `Connected to ${venueName}'s private vault.`;
+}
+
+/** Asks this site's demo route whether it has a key. Any failure counts as unavailable. */
+async function demoAvailable(siteBase) {
+  try {
+    const res = await fetch(new URL("api/demo/v1/status", siteBase), { headers: { Accept: "application/json" } });
+    if (!res.ok) return false;
+    const body = await res.json();
+    return body?.available === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * @param {{ api?: object, venueConfig: object, siteBase: string, container?: HTMLElement }} options
+ *   siteBase: the venue site root, so the root manifest and site-actions.js load.
+ *   container: holds `.route-status` and the `.route-app` mount point.
+ */
+export async function mountVenueAssistant({ venueConfig, siteBase, container } = {}) {
+  if (typeof window === "undefined" || typeof document === "undefined") return null;
+
+  const scope = container || document;
+  const status = scope.querySelector(".route-status, #assistant-status");
+  const mountPoint = scope.querySelector(".route-app, #agent-app");
+  siteBase = new URL("./", siteBase).href;
 
   try {
     const { boot } = await import(new URL("runtime/index.js", siteBase).href);
-    const booted = await boot("#agent-app", {
+    const booted = await boot(mountPoint, {
       originUrl: siteBase,
       sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
     });
@@ -30,7 +73,7 @@ export async function mountVenueAssistant(page, venueConfig, siteModuleUrl) {
 
       if (list.length === 1 && hasLocalClaim) {
         const args = list[0].arguments || {};
-        const check = page.store.checkClaimInputs(args);
+        const check = checkClaimInputs(args);
         if (!check.ok) {
           throw new Error(check.reason);
         }
@@ -41,9 +84,9 @@ export async function mountVenueAssistant(page, venueConfig, siteModuleUrl) {
           secretAnswer: "[provided — hidden]",
         };
         return openConfirmDialog({
-          title: `Submit claim to ${venueConfig.venueName}?`,
+          title: `Issue a desk claim at ${venueConfig.venueName}?`,
           sentence:
-            "This verifies your secret answer against our private vault and issues a pickup claim receipt if matched.",
+            "This checks the traveler's answer against this vault and issues a claim code if it matches. A wrong answer counts toward the 3-try lockout.",
           details: {
             "Candidate ID": args.candidateId,
             "Claimant Name": args.claimantName,
@@ -51,94 +94,45 @@ export async function mountVenueAssistant(page, venueConfig, siteModuleUrl) {
             "Secret Answer": "[provided — hidden]",
           },
           exact: `${list[0].action} on ${list[0].origin} (${list[0].effect})\n${JSON.stringify(safeArgs, null, 2)}`,
+          okLabel: "Check and issue claim",
+          cancelLabel: "Cancel",
         });
       }
 
       return typeof defaultReview === "function" ? defaultReview(items) : false;
     };
 
-    const needsKey =
-      !booted.engine.mockLLM &&
-      (!booted.engine.byokKey || booted.engine.byokKey === "demo");
+    // Asking Blanc to check the rest of the route needs the visitor's OK on a venue card.
+    installVenuePeerConsent(booted.engine, {
+      selfOrigin: new URL(document.URL).origin,
+      onRefused: (ask) => {
+        if (status) status.textContent = refusedText(ask.reason);
+      },
+    });
+
+    // The venue pays for the demo AI on its own origin (llm_router.publisher_funded), as Blanc does.
+    const publisherFunded = booted.engine.top?.manifest?.llm_router?.publisher_funded === true;
+    const needsKey = needsOwnKey({
+      publisherFunded,
+      demoAvailable: publisherFunded ? await demoAvailable(siteBase) : false,
+      byokKey: booted.engine.byokKey,
+      mockLLM: booted.engine.mockLLM,
+    });
     if (status) {
-      status.textContent = needsKey
-        ? "Assistant ready — add your AI key in settings below, or use the direct blind-search form above without a key."
-        : `Connected to ${venueConfig.venueName}'s private vault.`;
+      status.textContent = assistantStatusText({ needsKey, venueName: venueConfig.venueName });
     }
     if (!needsKey) {
       const first = document.querySelector("#ns-msgs .ns-msg.bot");
       if (first) {
-        first.textContent = `I can check ${venueConfig.venueName}'s lost-and-found desk hours, run a blind search for your missing item, and help verify a claim.`;
+        first.textContent = `I can search ${venueConfig.venueName}'s vault for the traveler at your desk, issue a desk claim, or ask Blanc to check the rest of their route.`;
       }
     }
     return booted.engine;
   } catch (err) {
     if (status) {
-      status.textContent =
-        "The assistant could not load. You can still use the blind search and claim form above directly.";
+      status.textContent = "The desk assistant could not load. The catalog and claims still work.";
     }
     console.error("Venue assistant boot failed", err);
     return null;
   }
-}
-
-function openConfirmDialog({ title, sentence, details, exact }) {
-  return new Promise((resolve) => {
-    const dialog = document.createElement("dialog");
-    dialog.className = "assistant-review";
-
-    const h2 = document.createElement("h2");
-    h2.id = "assistant-review-title";
-    h2.textContent = title;
-    h2.tabIndex = -1;
-    h2.autofocus = true;
-
-    const p = document.createElement("p");
-    p.id = "assistant-review-desc";
-    p.textContent = sentence;
-
-    dialog.setAttribute("aria-labelledby", h2.id);
-    dialog.setAttribute("aria-describedby", p.id);
-
-    const dl = document.createElement("dl");
-    for (const [k, v] of Object.entries(details)) {
-      const dt = document.createElement("dt");
-      dt.textContent = k;
-      const dd = document.createElement("dd");
-      dd.textContent = String(v);
-      dl.append(dt, dd);
-    }
-
-    const tech = document.createElement("details");
-    const summary = document.createElement("summary");
-    summary.textContent = "Technical details";
-    const pre = document.createElement("pre");
-    pre.textContent = exact;
-    tech.append(summary, pre);
-
-    const okBtn = document.createElement("button");
-    okBtn.type = "button";
-    okBtn.className = "btn-primary";
-    okBtn.textContent = "Verify & Submit Claim";
-    okBtn.addEventListener("click", () => dialog.close("confirm"));
-
-    const noBtn = document.createElement("button");
-    noBtn.type = "button";
-    noBtn.className = "btn-secondary assistant-decline";
-    noBtn.textContent = "Don't Submit";
-    noBtn.addEventListener("click", () => dialog.close("decline"));
-
-    const actions = document.createElement("div");
-    actions.className = "form-actions";
-    actions.append(okBtn, noBtn);
-
-    dialog.addEventListener("close", () => {
-      dialog.remove();
-      resolve(dialog.returnValue === "confirm");
-    });
-
-    dialog.append(h2, p, dl, tech, actions);
-    document.body.append(dialog);
-    dialog.showModal();
-  });
 }

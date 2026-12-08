@@ -1,7 +1,14 @@
 // Shared site-actions and bridge-actions registration for Blanc-compatible venue sites.
+// Every action calls the venue's own vault API (venue-api.js); the vault itself, with its secret
+// answers and lockouts, lives on the venue's server.
 
 import { SEARCH_LOST_ITEMS_SCHEMA } from "../protocol/schema.js";
-import { VenueStore } from "./venue-store.js";
+import { createVenueApi } from "./venue-api.js";
+
+/** The kit sits in <site>/kit/, so the site root is one folder up. */
+function defaultApi(venueConfig) {
+  return createVenueApi({ base: new URL("../", import.meta.url), venueName: venueConfig?.venueName });
+}
 
 const VENUE_INFO_SCHEMA = Object.freeze({
   type: "object",
@@ -41,8 +48,11 @@ const LOCAL_CLAIM_SCHEMA = Object.freeze({
   },
 });
 
-export function registerVenueSiteActions(actions, storeOrPage) {
-  const store = storeOrPage.store || storeOrPage;
+/**
+ * Staff console actions (the venue's own assistant). submit_local_claim is a desk-assisted claim.
+ * @param {{ api: ReturnType<typeof createVenueApi>, onClaimIssued?: (receipt: object) => void }} options
+ */
+export function registerVenueSiteActions(actions, { api, onClaimIssued } = {}) {
 
   actions.register({
     name: "get_venue_info",
@@ -50,7 +60,7 @@ export function registerVenueSiteActions(actions, storeOrPage) {
       "Read this venue's public lost-and-found desk location, hours, phone, retention policy, and today's date. Never lists vault items. Call before answering venue questions and again in each turn that needs it.",
     effect: "read",
     inputSchema: VENUE_INFO_SCHEMA,
-    execute: () => store.getPublicInfo(),
+    execute: () => api.getPublicInfo(),
   });
 
   actions.register({
@@ -59,7 +69,7 @@ export function registerVenueSiteActions(actions, storeOrPage) {
       "Run a blind search of this venue's private lost-and-found vault by category, primary color, optional approximate date (YYYY-MM-DD), and optional non-personal keywords. Returns only whether a candidate matches plus its candidateId and secret challenge prompt. Never leaks item secrets. Call again in each turn that needs it.",
     effect: "read",
     inputSchema: SEARCH_LOST_ITEMS_SCHEMA,
-    execute: (args) => store.search(args),
+    execute: (args) => api.search(args),
   });
 
   actions.register({
@@ -69,10 +79,10 @@ export function registerVenueSiteActions(actions, storeOrPage) {
     effect: "irreversible",
     inputSchema: LOCAL_CLAIM_SCHEMA,
     execute: async (args) => {
-      const res = await store.verifyAndIssueClaim(args);
-      if (res.ok && storeOrPage && typeof storeOrPage.onClaimIssued === "function") {
+      const res = await api.deskClaim(args);
+      if (res.ok && typeof onClaimIssued === "function") {
         try {
-          storeOrPage.onClaimIssued(res.receipt);
+          onClaimIssued(res.receipt);
         } catch (err) {
           console.error("Failed to render claim receipt in venue UI:", err);
         }
@@ -82,8 +92,7 @@ export function registerVenueSiteActions(actions, storeOrPage) {
   });
 }
 
-export function registerVenueBridgeActions(actions, venueConfig, claimWindow) {
-  const sharedReadStore = new VenueStore(venueConfig);
+export function registerVenueBridgeActions(actions, venueConfig, claimWindow, { api = defaultApi(venueConfig) } = {}) {
 
   actions.register({
     name: "get_venue_info",
@@ -93,7 +102,7 @@ export function registerVenueBridgeActions(actions, venueConfig, claimWindow) {
     availability: "bridge",
     callerOrigins: ["*"],
     inputSchema: VENUE_INFO_SCHEMA,
-    execute: () => sharedReadStore.getPublicInfo(),
+    execute: () => api.getPublicInfo(),
   });
 
   actions.register({
@@ -104,7 +113,7 @@ export function registerVenueBridgeActions(actions, venueConfig, claimWindow) {
     availability: "bridge",
     callerOrigins: ["*"],
     inputSchema: SEARCH_LOST_ITEMS_SCHEMA,
-    execute: (args) => sharedReadStore.search(args),
+    execute: (args) => api.search(args),
   });
 
   if (claimWindow && typeof claimWindow.definition === "function") {
