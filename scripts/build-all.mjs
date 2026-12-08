@@ -17,6 +17,8 @@ export const NETWORK_TARGETS = [
   { name: "Larkspur Air", dir: "sites/larkspur-air", hocon: "larkspur_vault.hocon" },
   { name: "Windbell Grand Hotel", dir: "sites/windbell-grand", hocon: "windbell_vault.hocon" },
   { name: "Blanc", dir: "sites/blanc", hocon: "blanc_investigator.hocon" },
+  // Blanc's route check for venues. A sub-path site: the official build allows one network per manifest.
+  { name: "Blanc route check", dir: "sites/blanc/route", hocon: "blanc_route_check.hocon" },
 ];
 
 async function dirExists(p) {

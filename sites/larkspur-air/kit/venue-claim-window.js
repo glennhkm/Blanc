@@ -2,7 +2,7 @@
 // Opens on the venue's own origin so secret answers and claimant PII never pass through callers.
 
 import { CLAIM_LOST_ITEM_SCHEMA } from "../protocol/schema.js";
-import { VenueStore } from "./venue-store.js";
+import { createVenueApi } from "./venue-api.js";
 
 function el(tag, text = "", className = "") {
   const node = document.createElement(tag);
@@ -43,13 +43,17 @@ function filterExactOrigins(origins) {
   return valid;
 }
 
-export function createClaimWindow(venueConfig) {
+/**
+ * @param {object} venueConfig public desk facts plus allowedClaimOrigins
+ * @param {{ api?: ReturnType<typeof createVenueApi> }} options defaults to this venue's own API
+ */
+export function createClaimWindow(venueConfig, { api } = {}) {
   const safeConfig =
     venueConfig && typeof venueConfig === "object" && !Array.isArray(venueConfig)
       ? venueConfig
       : {};
   const allowedOrigins = filterExactOrigins(safeConfig.allowedClaimOrigins);
-  const store = new VenueStore(safeConfig);
+  const vault = api || createVenueApi({ base: new URL("../", import.meta.url), venueName: safeConfig.venueName });
 
   return {
     definition() {
@@ -62,20 +66,11 @@ export function createClaimWindow(venueConfig) {
         callerOrigins: [...allowedOrigins],
         confirmsInWindow: true,
         inputSchema: CLAIM_LOST_ITEM_SCHEMA,
-        execute(args, context) {
+        async execute(args, context) {
           const candidateId = typeof args?.candidateId === "string" ? args.candidateId : "";
-          const candidate = store.getBlindCandidate(candidateId);
-          if (!candidate) {
-            return {
-              ok: false,
-              reason: `No vault record found for candidate ID "${candidateId}".`,
-            };
-          }
-          if (candidate.alreadyClaimed) {
-            return {
-              ok: false,
-              reason: `Candidate ${candidate.candidateId} has already been claimed.`,
-            };
+          const candidate = await vault.getBlindCandidate(candidateId);
+          if (!candidate.ok) {
+            return { ok: false, reason: candidate.reason };
           }
           if (typeof document === "undefined") {
             return {
@@ -86,8 +81,9 @@ export function createClaimWindow(venueConfig) {
           return new Promise((resolve) => {
             renderPopupWindow({
               venueConfig: safeConfig,
-              store,
+              vault,
               candidate,
+              callerOrigin: typeof context?.callerOrigin === "string" ? context.callerOrigin : "",
               callerHost: hostOf(context?.callerOrigin),
               resolve,
             });
@@ -98,7 +94,7 @@ export function createClaimWindow(venueConfig) {
   };
 }
 
-function renderPopupWindow({ venueConfig, store, candidate, callerHost, resolve }) {
+function renderPopupWindow({ venueConfig, vault, candidate, callerOrigin, callerHost, resolve }) {
   let done = false;
   let submitting = false;
   document.title = `Verify & Claim — ${venueConfig.venueName}`;
@@ -187,11 +183,12 @@ function renderPopupWindow({ venueConfig, store, candidate, callerHost, resolve 
 
     let result;
     try {
-      result = await store.verifyAndIssueClaim({
+      result = await vault.claim({
         candidateId: candidate.candidateId,
         secretAnswer: form.elements.secretAnswer.value,
         claimantName: form.elements.claimantName.value,
         claimantContact: form.elements.claimantContact.value,
+        callerOrigin,
       });
     } catch {
       result = {
@@ -214,7 +211,7 @@ function renderPopupWindow({ venueConfig, store, candidate, callerHost, resolve 
         cancelBtn.focus();
       } else {
         submitBtn.disabled = false;
-        form.elements[result.field]?.focus();
+        (result.field && form.elements[result.field] ? form.elements[result.field] : form.elements.secretAnswer).focus();
       }
       return;
     }

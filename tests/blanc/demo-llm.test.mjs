@@ -6,7 +6,7 @@ import {
   RateLimiter,
   createDemoLlm,
   isDemoPath,
-} from "../../sites/blanc/server/demo-llm.mjs";
+} from "../../shared/server/demo-llm.mjs";
 
 const SITE = "https://blanc.example";
 const KEY = "test-openrouter-key";

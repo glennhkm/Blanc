@@ -1,0 +1,76 @@
+{
+  "brand": "Blanc \u2014 Route check for venues",
+  "networks": [
+    {
+      "name": "blanc_route_check",
+      "front_man": "blanc_route_check",
+      "hocon": "./blanc_route_check.network.json",
+      "description": "For lost-and-found desks on a traveler's route: Blanc blind-searches the other desks (airport, airline, hotel) and reports one line per venue. Never searches the calling venue; nothing personal is sent.",
+      "tags": [
+        "agentified-website",
+        "lost-and-found",
+        "multi-origin",
+        "blanc-protocol"
+      ],
+      "sample_queries": [
+        "Check the rest of the route for a gray canvas backpack lost on 2026-12-02.",
+        "Did any other desk on the route find black wireless earbuds around 2026-12-02?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://localhost:8080/api/demo/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no peer networks; its one action blind-searches the route venues' public bridges from Blanc's origin."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "blanc_route_check",
+    "front_man": "blanc_route_check",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#0071e3"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "blanc_route_check",
+        "front_man": "blanc_route_check",
+        "aliases": [
+          "blanc_route_check"
+        ],
+        "url": "blanc_route_check"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "search_route"
+    ]
+  }
+}

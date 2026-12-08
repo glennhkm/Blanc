@@ -60,3 +60,25 @@ test("Blanc's amber accent: its ink on the accent and links on the ground meet 4
     }
   }
 });
+
+test("staff console tokens: pills, notice and secondary text meet 4.5:1 in light and dark", async () => {
+  const consoleCss = tokens(await readFile(path.join(ROOT, "shared/venue-kit/console.css"), "utf8"));
+  const pairs = [
+    ["--pill-stored-ink", "--pill-stored-bg"],
+    ["--pill-claimed-ink", "--pill-claimed-bg"],
+    ["--pill-handed-ink", "--pill-handed-bg"],
+    ["--pill-locked-ink", "--pill-locked-bg"],
+    ["--pill-expired-ink", "--pill-expired-bg"],
+    ["--notice-ink", "--notice-bg"],
+    ["--photo-ink", "--photo-bg"],
+  ];
+  for (const mode of ["light", "dark"]) {
+    const t = { ...kit.light, ...kit[mode], ...consoleCss.light, ...consoleCss[mode] };
+    for (const [fg, bg] of pairs) {
+      const r = ratio(t[fg], t[bg]);
+      assert.ok(r >= 4.5, `${mode}: ${fg} ${t[fg]} on ${bg} ${t[bg]} is ${r.toFixed(2)}`);
+    }
+    const side = ratio(t["--ink-2"], t["--side-bg"]);
+    assert.ok(side >= 4.5, `${mode}: --ink-2 on the sidebar is ${side.toFixed(2)}`);
+  }
+});

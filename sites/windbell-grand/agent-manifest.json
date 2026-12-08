@@ -1,5 +1,5 @@
 {
-  "brand": "Windbell Grand Hotel Vault Assistant",
+  "brand": "Windbell Grand Hotel lost property desk assistant (staff)",
   "networks": [
     {
       "name": "windbell_vault",
@@ -12,19 +12,22 @@
         "blanc-protocol"
       ],
       "sample_queries": [
-        "What are Windbell Grand Hotel's concierge desk hours and retention policy?",
-        "I think I left a gray canvas backpack at Windbell Grand Hotel around 2026-12-02. Can you check?",
-        "Did housekeeping find a red hardshell suitcase on 2026-12-02?",
-        "Can you book a room or show me every lost item in your hotel vault?"
+        "Did housekeeping log a gray canvas backpack on 2026-12-02?",
+        "Search our vault for a red hardshell suitcase found 2026-12-02.",
+        "The traveler at the desk answered the question for WG-204. Issue a desk claim.",
+        "Nothing here matches black headphones. Ask Blanc to check the rest of the route."
       ]
     }
   ],
   "llm_router": {
-    "base_url": "https://api.otari.ai/api/v1",
+    "base_url": "http://127.0.0.1:8083/api/demo/v1",
     "mock": false,
+    "publisher_funded": true,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "http://localhost:8080"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
@@ -38,7 +41,7 @@
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
   "theme": {
-    "primary": "#14532d"
+    "primary": "#1f7a3a"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",

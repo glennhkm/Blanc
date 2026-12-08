@@ -59,8 +59,33 @@ Each must show a clear, human message, and nothing must claim success. Screensho
 | FlightRights question not approved | Leave the card for 60 seconds | Card says it was cancelled; the AI says nothing was sent | agent | Passed 2026-12-07 |
 | FlightRights question approved | Scenario 2, **Ask about my rights**, then **Ask** | Answer names FlightRights Desk as the source and invents no amounts | agent | Passed 2026-12-07 (through `baggage_rights`) |
 | Search not approved | Tap Cancel on the consent card | Nothing sent; the AI says so | agent | |
+| Venue asks Blanc (Larkspur) | On Larkspur, **Desk AI assistant**: gray canvas backpack lost 2026-12-02, then **Ask** on the card | Card shows the exact question, Blanc's origin and "Alderfield Airport, Windbell Grand Hotel"; reply: Windbell WG-204 with its link, Alderfield no match | agent | Passed 2026-12-07 (local) |
+| Venue asks Blanc (Windbell, Alderfield) | Same question on each | The card and the reply never list the calling venue | agent | |
+| Venue asks Blanc, Cancel | Tap **Cancel** on the card | Nothing sent; the assistant says so | agent | |
+| Venue asks Blanc, no answer | Leave the card for 60 seconds | Card closes as Cancel; nothing sent | agent | |
+| Venue demo AI not set up | Deploy a venue without its `OPENROUTER_API_KEY` secret | The status asks for a key or points to the direct form; the page still works | Glenn | |
+| Nested bridges in Firefox and Safari | Venue asks Blanc in each browser | Same reply as Chrome; no popup | Glenn | |
 | Own AI key invalid | Enter a wrong key in AI settings | A clear provider error; the quick search still works | Glenn | |
 | Lockout | Scenario 3: three wrong answers, close and reopen, then `MKP` | Locked; the right answer is refused after the lockout | Glenn | |
+
+## 4a. Staff console drills
+
+On each venue's `/staff/`, using the demo account.
+
+| Drill | How | Expected | Who | Result |
+| --- | --- | --- | --- | --- |
+| Demo sign-in | **Use the demo account** | Overview with counts, recent activity and the demo notice | agent | Passed 2026-12-08 (local) |
+| Catalog | Grid, then Table; filter by category and status; search an ID | Photos (or placeholders), status pills; the view choice is remembered | agent | Passed 2026-12-08 (local) |
+| Reveal | Open an item, **Reveal** | Answer and staff description show; History logs the reveal | agent | Passed 2026-12-08 (local) |
+| Desk lockout | **Claim at the desk**, wrong answer three times | Locked with the message kept; **Unlock** clears it | agent | Passed 2026-12-08 (local) |
+| Desk claim | Right answer, name and contact | A claim code; **Mark handed over** moves it to Handed over | agent | Passed 2026-12-08 (local) |
+| Log item | Fill the form with a photo | A new ID; Blanc's blind search finds it at once | agent | Passed 2026-12-08 (local) |
+| Media needs a session | Open `/media/<id>` after **Sign out** | 401 | agent | Passed 2026-12-08 (local) |
+| Masking | Claims as demo staff | Traveler details masked except the fictional sample claims | agent | Passed 2026-12-08 (local) |
+| Route check | **Route check**, ask about a gray backpack lost 2026-12-02 | The consent card names Blanc and the other two venues; reply from code | agent | Passed 2026-12-08 (local, Larkspur) |
+| Reset demo | **Reset demo data**, confirm | Seed items back; logged items gone | agent | Passed 2026-12-08 (local) |
+| Session ended | Sign out in another tab, then act | "Your session ended. Sign in again." | agent | Passed 2026-12-08 (local) |
+| Seed is private (live) | `GET /_worker.js/seed.mjs` on each venue | Not 200 (`npm run check:live`) | Glenn | |
 
 ## 5. Privacy spot checks
 

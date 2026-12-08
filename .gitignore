@@ -15,3 +15,6 @@ dist/
 
 # Wrangler local state
 .wrangler/
+
+# Local venue vaults (node:sqlite) used by npm run dev
+.data/

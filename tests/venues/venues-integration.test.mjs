@@ -9,7 +9,13 @@ import { PATHS } from "../../scripts/paths.mjs";
 import { VENUE_CONFIG as ALDERFIELD } from "../../sites/alderfield-airport/venue-config.js";
 import { VENUE_CONFIG as LARKSPUR } from "../../sites/larkspur-air/venue-config.js";
 import { VENUE_CONFIG as WINDBELL } from "../../sites/windbell-grand/venue-config.js";
-import { VenueStore } from "../../shared/venue-kit/venue-store.js";
+import { SEED as ALDERFIELD_SEED } from "../../db/seed/alderfield.mjs";
+import { SEED as LARKSPUR_SEED } from "../../db/seed/larkspur.mjs";
+import { SEED as WINDBELL_SEED } from "../../db/seed/windbell.mjs";
+import { DatabaseSync } from "node:sqlite";
+import { createSqliteDb } from "../../shared/server/vault/db.mjs";
+import { ensureVault } from "../../shared/server/vault/schema.mjs";
+import { createVaultService } from "../../shared/server/vault/vault-service.mjs";
 import { MAX_CHALLENGE_ATTEMPTS, verifyClaimReceipt } from "../../shared/protocol/vault-engine.js";
 
 const execFileAsync = promisify(execFile);
@@ -18,10 +24,22 @@ const SERVE_SCRIPT = PATHS.serveSite;
 const CHECK_PARTNER = PATHS.checkPartner;
 
 const ALL_VENUES = [
-  { name: "Alderfield Airport", dir: "sites/alderfield-airport", network: "alderfield_vault", config: ALDERFIELD },
-  { name: "Larkspur Air", dir: "sites/larkspur-air", network: "larkspur_vault", config: LARKSPUR },
-  { name: "Windbell Grand Hotel", dir: "sites/windbell-grand", network: "windbell_vault", config: WINDBELL },
+  { name: "Alderfield Airport", dir: "sites/alderfield-airport", network: "alderfield_vault", config: ALDERFIELD, seed: ALDERFIELD_SEED },
+  { name: "Larkspur Air", dir: "sites/larkspur-air", network: "larkspur_vault", config: LARKSPUR, seed: LARKSPUR_SEED },
+  { name: "Windbell Grand Hotel", dir: "sites/windbell-grand", network: "windbell_vault", config: WINDBELL, seed: WINDBELL_SEED },
 ];
+
+const SEEDS = new Map([[ALDERFIELD, ALDERFIELD_SEED], [LARKSPUR, LARKSPUR_SEED], [WINDBELL, WINDBELL_SEED]]);
+const NOW = () => Date.parse("2026-12-05T10:00:00Z");
+const WHO = { visitorKey: "v:integration", callerOrigin: "http://localhost:8080" };
+
+/** A venue's server-side vault on a fresh in-memory database, seeded from db/seed. */
+async function vaultFor(config) {
+  const db = createSqliteDb(new DatabaseSync(":memory:"));
+  await ensureVault(db, { seed: SEEDS.get(config), now: NOW });
+  const service = createVaultService({ db, config, now: NOW });
+  return { search: (q) => service.search(q), verifyAndIssueClaim: (input) => service.claim(input, WHO) };
+}
 
 const WORKER_CSP = "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'";
 
@@ -106,10 +124,10 @@ async function stopVenueServer(server) {
 
 test("Scenario 1 (Hero Demo): Gray canvas backpack matches ONLY at Windbell Grand Hotel (WG-204)", async () => {
   const query = { category: "backpack", color: "gray", date: "2026-12-02", keywords: "canvas laptop" };
-  const af = new VenueStore(ALDERFIELD).search(query);
-  const la = new VenueStore(LARKSPUR).search(query);
-  const wgStore = new VenueStore(WINDBELL);
-  const wg = wgStore.search(query);
+  const af = await (await vaultFor(ALDERFIELD)).search(query);
+  const la = await (await vaultFor(LARKSPUR)).search(query);
+  const wgStore = await vaultFor(WINDBELL);
+  const wg = await wgStore.search(query);
 
   assert.equal(af.matched, false);
   assert.equal(la.matched, false);
@@ -144,10 +162,10 @@ test("Scenario 1 (Hero Demo): Gray canvas backpack matches ONLY at Windbell Gran
   assert.ok(!publicJson.includes("rina@example.com"));
 });
 
-test("Scenario 2 (FlightRights Desk handoff): Red hardshell suitcase matches nowhere across all 3 venues", () => {
+test("Scenario 2 (FlightRights Desk handoff): Red hardshell suitcase matches nowhere across all 3 venues", async () => {
   const query = { category: "luggage", color: "red", date: "2026-12-02", keywords: "hardshell suitcase" };
   for (const v of ALL_VENUES) {
-    const res = new VenueStore(v.config).search(query);
+    const res = await (await vaultFor(v.config)).search(query);
     assert.equal(res.ok, true);
     assert.equal(res.matched, false, `${v.name} must not match red suitcase`);
     assert.equal(res.candidateCount, 0);
@@ -177,8 +195,8 @@ test("Scenario 3 (Airport/Airline match + Impostor lockout): AF-102 and LA-301 m
   ];
 
   for (const c of cases) {
-    const store = new VenueStore(c.config);
-    const search = store.search(c.query);
+    const store = await vaultFor(c.config);
+    const search = await store.search(c.query);
     assert.equal(search.matched, true, `${c.name} should match ${c.candidateId}`);
 
     const match = search.candidates.find((cand) => cand.candidateId === c.candidateId);
@@ -218,15 +236,15 @@ test("Scenario 3 (Airport/Airline match + Impostor lockout): AF-102 and LA-301 m
   }
 });
 
-test("Zero secret leakage across all 18 fictional items in all 3 venues", () => {
+test("Zero secret leakage across all 18 fictional items in all 3 venues", async () => {
   let totalItems = 0;
   for (const v of ALL_VENUES) {
-    assert.equal(v.config.items.length, 6, `${v.name} should have 6 items`);
-    totalItems += v.config.items.length;
-    const store = new VenueStore(v.config);
+    assert.equal(v.seed.items.length, 6, `${v.name} should have 6 items`);
+    totalItems += v.seed.items.length;
+    const store = await vaultFor(v.config);
 
-    for (const item of v.config.items) {
-      const res = store.search({
+    for (const item of v.seed.items) {
+      const res = await store.search({
         category: item.category,
         color: item.colors[0],
         date: item.foundDate,

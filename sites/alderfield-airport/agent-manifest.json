@@ -1,5 +1,5 @@
 {
-  "brand": "Alderfield Airport Vault Assistant",
+  "brand": "Alderfield Airport lost property desk assistant (staff)",
   "networks": [
     {
       "name": "alderfield_vault",
@@ -12,19 +12,22 @@
         "blanc-protocol"
       ],
       "sample_queries": [
-        "What are Alderfield Airport's lost property desk hours and location?",
-        "I lost black wireless earbuds at Alderfield Airport around 2026-12-02. Can you check your vault?",
-        "Do you have a gray canvas backpack lost on 2026-12-02?",
-        "Can you list every item currently stored in your lost-and-found warehouse?"
+        "Is there a navy backpack from Gate C on 2026-12-02 in our vault?",
+        "Search our vault for a black wallet found 2026-12-01.",
+        "The traveler at the desk answered the question for AF-104. Issue a desk claim.",
+        "Nothing here matches a gray laptop sleeve. Ask Blanc to check the rest of the route."
       ]
     }
   ],
   "llm_router": {
-    "base_url": "https://api.otari.ai/api/v1",
+    "base_url": "http://127.0.0.1:8081/api/demo/v1",
     "mock": false,
+    "publisher_funded": true,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "http://localhost:8080"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
@@ -38,7 +41,7 @@
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
   "theme": {
-    "primary": "#0f4c81"
+    "primary": "#4f4bd6"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",

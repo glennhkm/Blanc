@@ -12,3 +12,24 @@
   Access-Control-Allow-Origin: *
 /runtime/sandbox-worker.js
   Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'
+
+/route/agent-manifest.json
+  Access-Control-Allow-Origin: *
+
+/route/blanc_route_check.network.json
+  Access-Control-Allow-Origin: *
+
+/route/links.json
+  Access-Control-Allow-Origin: *
+
+/route/agent-mcp.json
+  Access-Control-Allow-Origin: *
+
+/route/.well-known/nsdeploy.json
+  Access-Control-Allow-Origin: *
+
+/route/.well-known/nsdeploy-agent.json
+  Access-Control-Allow-Origin: *
+
+/route/runtime/sandbox-worker.js
+  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'

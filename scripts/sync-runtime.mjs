@@ -14,6 +14,7 @@ const DEFAULT_SITE_DIRS = [
   "sites/larkspur-air",
   "sites/windbell-grand",
   "sites/blanc",
+  "sites/blanc/route",
 ];
 
 export function isSameOrSubpath(parent, child) {

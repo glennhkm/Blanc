@@ -43,3 +43,17 @@ test("README never shows a local origin as the place to try Blanc", () => {
   const tryIt = readme.split("## Try it in 60 seconds")[1].split("\n## ")[0];
   assert.ok(!/localhost|127\.0\.0\.1|\[::1\]/.test(tryIt));
 });
+
+test("README explains the venue-to-Blanc route check", () => {
+  assert.ok(readme.includes("blanc_route_check"), "names the route network");
+  assert.ok(readme.includes("At Larkspur Air's desk"), "has the venue-side demo scenario");
+  for (const project of ["alderfield-airport", "larkspur-air", "windbell-grand"]) {
+    assert.ok(readme.includes(`--project-name ${project}`), `secret command for ${project}`);
+  }
+});
+
+test("README walks the site owner through the D1 vault setup", () => {
+  for (const venue of ["alderfield", "larkspur", "windbell"]) assert.ok(readme.includes(`wrangler d1 create ${venue}-vault`), venue);
+  assert.match(readme, /VAULT_DB/);
+  assert.match(readme, /npm run package:prod/);
+});

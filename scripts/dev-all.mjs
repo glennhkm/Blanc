@@ -9,16 +9,19 @@ import { PATHS } from "./paths.mjs";
 
 const BLANC_ROOT = path.resolve(import.meta.dirname, "..");
 const SERVE_SCRIPT = PATHS.serveSite;
-const BLANC_FRONT = path.join(import.meta.dirname, "dev-blanc-front.mjs");
+const FRONT = path.join(import.meta.dirname, "dev-front.mjs");
 
 export const SITE_SERVERS = [
-  // Blanc's static files sit on a private port; dev-blanc-front.mjs owns :8080 and adds the
-  // demo AI route, the same split production makes with _worker.js and _routes.json.
+  // Each site's static files sit on a private port (1808x); dev-front.mjs owns the public origin and
+  // adds that site's demo AI route, the same split production makes with _worker.js and _routes.json.
   { name: "Blanc (static)", dir: "sites/blanc", args: ["--port", "18080", "--open-as", "localhost"] },
-  { name: "Blanc", dir: "sites/blanc", script: BLANC_FRONT, args: [] },
-  { name: "Alderfield Airport", dir: "sites/alderfield-airport", args: ["--port", "8081", "--open-as", "127.0.0.1"] },
-  { name: "Larkspur Air", dir: "sites/larkspur-air", args: ["--host", "::1", "--port", "8082"] },
-  { name: "Windbell Grand Hotel", dir: "sites/windbell-grand", args: ["--port", "8083", "--open-as", "127.0.0.1"] },
+  { name: "Blanc", dir: "sites/blanc", script: FRONT, args: ["--host", "127.0.0.1", "--port", "8080", "--upstream", "18080", "--site", path.join(BLANC_ROOT, "sites/blanc")] },
+  { name: "Alderfield Airport (static)", dir: "sites/alderfield-airport", args: ["--port", "18081"] },
+  { name: "Alderfield Airport", dir: "sites/alderfield-airport", script: FRONT, args: ["--host", "127.0.0.1", "--port", "8081", "--upstream", "18081", "--site", path.join(BLANC_ROOT, "sites/alderfield-airport"), "--vault", "alderfield"] },
+  { name: "Larkspur Air (static)", dir: "sites/larkspur-air", args: ["--port", "18082"] },
+  { name: "Larkspur Air", dir: "sites/larkspur-air", script: FRONT, args: ["--host", "::1", "--port", "8082", "--upstream", "18082", "--site", path.join(BLANC_ROOT, "sites/larkspur-air"), "--vault", "larkspur"] },
+  { name: "Windbell Grand Hotel (static)", dir: "sites/windbell-grand", args: ["--port", "18083"] },
+  { name: "Windbell Grand Hotel", dir: "sites/windbell-grand", script: FRONT, args: ["--host", "127.0.0.1", "--port", "8083", "--upstream", "18083", "--site", path.join(BLANC_ROOT, "sites/windbell-grand"), "--vault", "windbell"] },
 ];
 
 async function dirExists(p) {

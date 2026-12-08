@@ -1,10 +1,11 @@
-// demo-llm.mjs: Blanc's publisher-funded demo router (Open Agentic Web spec §4, "Default
-// inference"). The page calls <blanc-origin>/api/demo/v1/chat/completions with no key; this
-// handler adds Blanc's OpenRouter key, which lives only in the server's secret store
-// (Cloudflare Pages secret OPENROUTER_API_KEY, or .dev.vars locally), and pins the model.
+// demo-llm.mjs: the publisher-funded demo router every Blanc demo site serves (Open Agentic Web
+// spec §4, "Default inference"). A page calls <its own origin>/api/demo/v1/chat/completions with
+// no key; this handler adds the site's OpenRouter key, which lives only in the server's secret
+// store (Cloudflare Pages secret OPENROUTER_API_KEY, or .dev.vars locally), and pins the model.
 //
+// Source of truth: blanc/shared/server/. scripts/sync-shared.mjs copies it to <site>/server/.
 // It runs unchanged in the Cloudflare Pages worker (_worker.js) and in the local dev front
-// (scripts/dev-blanc-front.mjs): plain Fetch API Request in, Response out.
+// (scripts/dev-front.mjs): plain Fetch API Request in, Response out.
 //
 // Guards, cheapest first: same-origin only, size and shape checks, a per-visitor and a
 // global rate limit, the model pinned to Claude Haiku, output capped. Nothing is logged.
@@ -22,15 +23,15 @@ const MAX_OUTPUT_TOKENS = 1024;
 const ROLES = new Set(["system", "user", "assistant", "tool"]);
 
 const CONNECT_HINT = "Or connect your own provider in AI settings.";
-const TEXT = {
-  origin: "The demo AI only answers Blanc's own page.",
+export const TEXT = Object.freeze({
+  origin: "The demo AI only answers this site's own page.",
   notSetUp: "The demo AI is not set up on this site yet. Connect your own provider in AI settings.",
   tooLong: `This conversation is too long for the demo. Start a new search. ${CONNECT_HINT}`,
   badRequest: "The demo AI could not read this request.",
   busy: `The demo AI is busy. Wait a minute and try again. ${CONNECT_HINT}`,
   usedUp: "The demo's free allowance is used up for now. Connect your own provider in AI settings.",
   failed: `The demo AI could not answer right now. Try again. ${CONNECT_HINT}`,
-};
+});
 
 export function isDemoPath(pathname) {
   return typeof pathname === "string" && pathname.startsWith(`${DEMO_PATH}/`);
