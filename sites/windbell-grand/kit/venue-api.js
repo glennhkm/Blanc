@@ -62,6 +62,8 @@ export function createVenueApi({ base, fetchImpl = globalThis.fetch?.bind(global
     unlock: (id) => call(`/api/staff/items/${encodeURIComponent(String(id ?? ""))}/unlock`, { method: "POST" }),
     handover: (id, claimCode) =>
       call(`/api/staff/items/${encodeURIComponent(String(id ?? ""))}/handover`, { method: "POST", body: { claimCode } }),
+    /** edit: { title?, staffNotes?, photo?: { mime, base64, width, height }, removePhoto?: true } — left-out fields stay. */
+    editItem: (id, edit) => call(`/api/staff/items/${encodeURIComponent(String(id ?? ""))}/edit`, { method: "POST", body: edit ?? {} }),
     createItem: (input) => call("/api/staff/items", { method: "POST", body: input ?? {} }),
     claims: () => call("/api/staff/claims"),
     resetDemo: () => call("/api/staff/demo/reset", { method: "POST" }),

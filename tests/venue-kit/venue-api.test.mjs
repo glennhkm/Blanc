@@ -99,6 +99,7 @@ test("staff methods hit the right paths and methods", async () => {
   await api.reveal("WG-204");
   await api.unlock("WG-204");
   await api.handover("WG-204", "C-1");
+  await api.editItem("WG-204", { title: "Backpack" });
   await api.createItem({ category: "wallet" });
   await api.claims();
   await api.resetDemo();
@@ -113,6 +114,7 @@ test("staff methods hit the right paths and methods", async () => {
     "POST /api/staff/items/WG-204/reveal",
     "POST /api/staff/items/WG-204/unlock",
     "POST /api/staff/items/WG-204/handover",
+    "POST /api/staff/items/WG-204/edit",
     "POST /api/staff/items",
     "GET /api/staff/claims",
     "POST /api/staff/demo/reset",

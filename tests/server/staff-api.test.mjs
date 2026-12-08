@@ -290,3 +290,63 @@ test("a demo reset never touches a real item's claims, status or audit trail", a
   assert.equal(await n("SELECT COUNT(*) AS n FROM events WHERE kind = 'reveal' AND staff_id = 's1'"), 1, "the real reveal stays logged");
   assert.equal(await n("SELECT COUNT(*) AS n FROM claims WHERE candidate_id = 'WG-204' AND is_seed = 0"), 0, "demo claims on sample items still go");
 });
+
+test("edit changes the title and staff notes, logs it, and never touches what search reads", async () => {
+  const { db, call, demo } = await setup();
+  const before = await db.first("SELECT category, colors, keywords, found_date, secret_groups, challenge_prompt FROM items WHERE candidate_id = 'WG-204'");
+  const res = await call("/api/staff/items/WG-204/edit", {
+    method: "POST",
+    cookie: demo,
+    body: { title: "  Gray canvas backpack (laptop)  ", staffNotes: "Shelf C1", category: "electronics", color: "red", foundDate: "2026-11-01", secretAnswer: "x" },
+  });
+  assert.equal(res.status, 200);
+  const out = await res.json();
+  assert.equal(out.ok, true);
+  assert.equal(out.item.title, "Gray canvas backpack (laptop)");
+  const after = await db.first("SELECT title, staff_notes, category, colors, keywords, found_date, secret_groups, challenge_prompt FROM items WHERE candidate_id = 'WG-204'");
+  assert.equal(after.title, "Gray canvas backpack (laptop)");
+  assert.equal(after.staff_notes, "Shelf C1");
+  for (const k of Object.keys(before)) assert.equal(after[k], before[k], `${k} unchanged`);
+  const search = await (await call("/api/public/search", { method: "POST", body: { category: "backpack", color: "gray", date: "2026-12-02" } })).json();
+  assert.ok(search.candidates.some((c) => c.candidateId === "WG-204"), "the judges' scenario still finds WG-204");
+  const detail = await (await call("/api/staff/items/WG-204", { cookie: demo })).json();
+  assert.equal(detail.item.history[0].kind, "edit");
+});
+
+test("edit leaves a field alone when the body leaves it out, and refuses an empty title", async () => {
+  const { db, call, staff } = await setup();
+  const was = (await db.first("SELECT staff_notes FROM items WHERE candidate_id = 'WG-204'")).staff_notes;
+  assert.equal((await call("/api/staff/items/WG-204/edit", { method: "POST", cookie: staff, body: { title: "Backpack" } })).status, 200);
+  assert.equal((await db.first("SELECT staff_notes FROM items WHERE candidate_id = 'WG-204'")).staff_notes, was);
+  const empty = await call("/api/staff/items/WG-204/edit", { method: "POST", cookie: staff, body: { title: "   " } });
+  assert.equal(empty.status, 400);
+  assert.equal((await empty.json()).field, "title");
+  assert.equal((await call("/api/staff/items/WG-999/edit", { method: "POST", cookie: staff, body: { title: "X" } })).status, 404);
+});
+
+test("edit replaces or removes the photo; the old photo is gone and the new one stays private", async () => {
+  const { db, call, demo } = await setup();
+  const first = await (await call("/api/staff/items/WG-204/edit", { method: "POST", cookie: demo, body: { photo: { mime: "image/webp", base64: webp(1024), width: 4, height: 3 } } })).json();
+  assert.equal(first.ok, true);
+  const p1 = first.item.photoId;
+  assert.ok(p1);
+  assert.equal((await call(`/media/${p1}`, { cookie: demo })).status, 200);
+  assert.equal((await call(`/media/${p1}`)).status, 401);
+  const second = await (await call("/api/staff/items/WG-204/edit", { method: "POST", cookie: demo, body: { photo: { mime: "image/webp", base64: webp(2048), width: 4, height: 3 } } })).json();
+  assert.notEqual(second.item.photoId, p1);
+  assert.equal((await call(`/media/${p1}`, { cookie: demo })).status, 404, "the replaced photo is deleted");
+  const bad = await call("/api/staff/items/WG-204/edit", { method: "POST", cookie: demo, body: { photo: { mime: "image/png", base64: "AAAA" } } });
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).field, "photo");
+  const removed = await (await call("/api/staff/items/WG-204/edit", { method: "POST", cookie: demo, body: { removePhoto: true } })).json();
+  assert.equal(removed.item.photoId, null);
+  assert.equal((await db.first("SELECT COUNT(*) AS n FROM photos")).n, 0);
+});
+
+test("every account, demo included, can edit any item", async () => {
+  const { call, demo, staff } = await setup();
+  const { item } = await (await call("/api/staff/items", { method: "POST", cookie: staff, body: { ...newItem, color: "red" } })).json();
+  const res = await call(`/api/staff/items/${item.candidateId}/edit`, { method: "POST", cookie: demo, body: { title: "Red umbrella" } });
+  assert.equal(res.status, 200);
+  assert.equal((await (await call(`/api/staff/items/${item.candidateId}`, { cookie: staff })).json()).item.staffNotes, newItem.staffNotes, "demo cannot see or blank the hidden notes by leaving them out");
+});
