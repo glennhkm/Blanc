@@ -123,7 +123,8 @@ function fakeServer(overrides = {}) {
   return async (url) => {
     const { pathname } = new URL(url);
     const status = overrides[pathname] ?? { "/api/public/info": 200, "/_worker.js/seed.mjs": 404, "/media/x": 401, "/staff/": 200 }[pathname] ?? 404;
-    const body = pathname === "/api/public/info" ? JSON.stringify({ ok: status === 200 }) : "";
+    const body =
+      pathname === "/api/public/info" ? JSON.stringify({ ok: status === 200 }) : pathname === "/_worker.js/seed.mjs" && status === 200 ? overrides.seedBody ?? "export const SEED = {}" : "";
     return new Response(body, { status, headers: { "content-type": "application/json" } });
   };
 }
@@ -153,4 +154,11 @@ test("venue servers: public info answers, the seed is private, media needs a ses
 
   const down = await checkVenueServers({ config, profileName: "production", fetchImpl: fakeServer({ "/api/public/info": 503 }) });
   assert.ok(down.problems.some((p) => /api\/public\/info/.test(p)));
+});
+
+test("venue servers: Pages' HTML fallback for an unknown path is not a leaked seed", async () => {
+  const config = await loadOriginsConfig();
+  const fallback = "<!doctype html><title>Desk</title>";
+  const res = await checkVenueServers({ config, profileName: "production", fetchImpl: fakeServer({ "/_worker.js/seed.mjs": 200, seedBody: fallback }) });
+  assert.equal(res.ok, true, JSON.stringify(res.problems));
 });

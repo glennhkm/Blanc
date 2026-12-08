@@ -130,7 +130,8 @@ export async function checkHeaders({ config, profileName = "production", fetchIm
 /** [path, expectation, describe] per venue. */
 export const VENUE_SERVER_RULES = Object.freeze([
   ["/api/public/info", async (res) => (res.status === 200 && (await res.json().catch(() => null))?.ok === true ? "" : `expected 200 with ok:true, got HTTP ${res.status}`)],
-  ["/_worker.js/seed.mjs", async (res) => (res.status === 200 ? "is served: the private seed is public" : "")],
+  // Pages answers an unknown path with the site's index.html (200), so judge by the body, not the status.
+  ["/_worker.js/seed.mjs", async (res) => (res.status === 200 && /export const SEED\b/.test(await res.text().catch(() => "")) ? "is served: the private seed is public" : "")],
   ["/media/x", async (res) => (res.status === 401 ? "" : `expected 401 without a session, got HTTP ${res.status}`)],
   ["/staff/", async (res) => (res.status === 200 ? "" : `expected 200, got HTTP ${res.status}`)],
 ]);
