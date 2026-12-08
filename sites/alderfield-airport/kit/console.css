@@ -30,6 +30,8 @@
   --photo-bg: #e8e8ed;
   --photo-ink: #5c5c61;
 
+  --bubble: #e9e9eb;
+
   --scrim: rgba(0, 0, 0, 0.18);
   --sheet-shadow: -1px 0 0 rgba(0, 0, 0, 0.06), -24px 0 48px rgba(0, 0, 0, 0.1);
   --spring: cubic-bezier(0.32, 0.72, 0, 1);
@@ -58,6 +60,8 @@
 
     --photo-bg: #2c2c2e;
     --photo-ink: #a1a1a6;
+
+    --bubble: #2c2c2e;
 
     --scrim: rgba(0, 0, 0, 0.5);
     --sheet-shadow: -1px 0 0 rgba(255, 255, 255, 0.08), -24px 0 48px rgba(0, 0, 0, 0.55);
@@ -591,10 +595,187 @@ a.ov-row:hover .ov-label { color: var(--venue-accent-text); }
 .success { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--pill-stored-bg); color: var(--pill-stored-ink); font-size: 13.5px; }
 .success p { margin: 0; flex: 1; }
 
-/* Route check */
-.route-card { padding: 16px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-sm); }
-.route-status { margin: 0 0 12px; font-size: 13px; }
-.route-app .assistant-panels { display: grid; gap: 12px; }
+/* Route check: the official runtime's chat, dressed as Blanc's conversation. The runtime stays
+   byte identical and appends its own <style> after this file, so every rule here is one step more
+   specific than the runtime rule it replaces. */
+.route-card { padding: 14px 12px 10px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+.route-status { max-width: 760px; margin: 0 auto; padding: 0 16px; text-align: center; font-size: 12px; color: var(--ink-3); }
+.route-app {
+  --ns-font: var(--font);
+  --ns-fg: var(--ink);
+  --ns-bg: transparent;
+  --ns-primary: var(--venue-accent);
+  --ns-accent: var(--venue-accent);
+  --ns-border: var(--sep);
+  --ns-muted: var(--ink-2);
+  --ns-msgbg: var(--bubble);
+  --ns-panelbg: var(--surface);
+  max-width: 760px;
+  margin: 0 auto;
+}
+.route-app .ns-header { display: none; }
+.route-app [data-ns-slot="agents"] { display: none; }
+.route-app .ns-action-status { display: none; }
+.route-app .assistant-panels { display: block; }
+.route-app [data-ns-slot="chat"] { height: clamp(420px, calc(100dvh - 330px), 760px); }
+.route-card .route-app [data-ns-slot="chat"] > .ns-chat { min-height: 0; }
+.route-app .ns-chat { overflow: visible; border: 0; border-radius: 0; background: transparent; }
+.route-app .ns-msgs { padding: 18px 4px 12px; gap: 10px; }
+
+.route-app .ns-msg {
+  max-width: min(86%, 560px);
+  padding: 10px 16px;
+  border-radius: 20px;
+  font-size: 15px;
+  line-height: 1.42;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+  animation: route-rise 0.4s var(--ease-out) both;
+}
+.route-app .ns-msg.user { background: var(--venue-accent); color: #fff; border-bottom-right-radius: 6px; }
+.route-app .ns-msg.bot { background: var(--bubble); color: var(--ink); border-bottom-left-radius: 6px; }
+.route-app .ns-msg.ns-turn-status { color: var(--ink-2); font-size: 14px; }
+@keyframes route-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Consent and action-window cards: a quiet card, like Blanc's "Ask these places?". */
+.route-app .ns-msg.ns-consent {
+  max-width: min(100%, 560px);
+  padding: 16px 18px;
+  border: 1px solid var(--sep);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  white-space: normal;
+}
+.route-app .ns-consent-title { margin-bottom: 4px; font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+.route-app .ns-consent-sub { margin-bottom: 12px; font-size: 12px; color: var(--ink-2); }
+.route-app .ns-consent-actions { flex-wrap: wrap; gap: 8px; }
+.route-app .ns-consent-actions button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--venue-accent);
+  color: #fff;
+  font: 600 14px/1 var(--font);
+  letter-spacing: -0.016em;
+  white-space: nowrap;
+}
+.route-app .ns-consent-actions button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--sep); }
+.route-app .ns-consent-done { color: var(--green-ink); }
+.route-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
+.route-app .ns-widget { background: var(--surface); border-radius: 18px; }
+
+/* Composer: one pill, a round send button, a quiet "New chat". */
+.route-app .ns-inputbar {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 6px;
+  padding: 6px;
+  border: 1px solid var(--sep);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.route-app .ns-inputbar:focus-within,
+.route-app .ns-inputbar[data-turn-active="true"] {
+  border-color: var(--venue-accent);
+  box-shadow: var(--shadow-md), 0 0 0 3px color-mix(in srgb, var(--venue-accent) 16%, transparent);
+}
+.route-app .ns-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  letter-spacing: -0.016em;
+  caret-color: var(--venue-accent);
+}
+.route-app .ns-input::placeholder { color: var(--ink-3); }
+.route-app .ns-input:focus-visible { outline: none; }
+.route-card .route-app .ns-inputbar[data-turn-active="true"] .ns-input { box-shadow: none; }
+/* The label ("Send" / "Update") stays in the button for screen readers; the arrow is drawn. */
+.route-app .ns-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--venue-accent);
+  color: #fff;
+  font-size: 0;
+  transition: transform 0.15s ease, filter 0.2s ease, opacity 0.2s ease;
+}
+.route-app .ns-send::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5 12l7-7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.route-app .ns-send:hover:not(:disabled) { filter: brightness(0.92); }
+.route-app .ns-send:active:not(:disabled) { transform: scale(0.92); }
+.route-app .ns-send:disabled { opacity: 0.4; }
+.route-app #ns-newchat {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border: 0 !important;
+  border-radius: 999px;
+  background: transparent !important;
+  color: var(--ink-2) !important;
+  font: 500 13px/1 var(--font);
+  letter-spacing: -0.01em;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.route-app #ns-newchat:hover:not(:disabled) { background: var(--fill-strong) !important; color: var(--ink) !important; }
+.route-app #ns-newchat:disabled { opacity: 0.4; }
+
+/* AI model settings: a footnote under the composer, opened only when needed. */
+.route-app .ns-settings { border: 0; font-size: 12px; }
+.route-app .ns-settings summary { width: fit-content; margin: 0 auto; padding: 6px 10px; border-radius: 999px; color: var(--ink-3); }
+.route-app .ns-settings summary:hover { color: var(--ink); }
+.route-app .ns-settings[open] { margin-top: 4px; padding: 8px 12px 12px; border-radius: var(--radius); background: var(--fill); }
+.route-card .route-app .ns-settings-body :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+  padding: 8px 10px;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+.route-card .route-app .ns-settings-body button { min-height: 32px; padding: 0 14px; border-radius: 999px; background: var(--venue-accent); color: #fff; font-weight: 600; }
+.route-card .route-app .ns-settings-body button.ghost { background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--sep); }
+
+@media (max-width: 820px) {
+  .route-card { padding: 10px 8px 6px; }
+  .route-app [data-ns-slot="chat"] { height: clamp(320px, calc(100dvh - 380px), 720px); }
+  .route-app .ns-msg { max-width: 88%; }
+}
+@media (prefers-color-scheme: dark) {
+  .route-app .ns-inputbar { background: var(--fill); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-app .ns-msg { animation: none; }
+  .route-app .ns-send { transition: none; }
+}
+@media (prefers-contrast: more) {
+  .route-app .ns-inputbar, .route-app .ns-msg.ns-consent { border-color: var(--ink-3); }
+}
 
 /* ---------------------------------------------------------------- phone */
 
