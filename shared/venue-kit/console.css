@@ -600,6 +600,32 @@ a.ov-row:hover .ov-label { color: var(--venue-accent-text); }
    specific than the runtime rule it replaces. */
 .route-card { padding: 14px 12px 10px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
 .route-status { max-width: 760px; margin: 0 auto; padding: 0 16px; text-align: center; font-size: 12px; color: var(--ink-3); }
+/* Which AI answers (venue-mount sets data-ai): a quiet chip, like Blanc's "Demo AI" pill. */
+.route-status[data-ai] {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  width: fit-content;
+  max-width: min(100%, 720px);
+  padding: 5px 12px;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--ink-2);
+  text-align: left;
+  line-height: 1.4;
+}
+.route-status[data-ai]::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  transform: translateY(-1px);
+}
+.route-status[data-ai="demo"]::before { background: var(--green); }
+.route-status[data-ai="own"]::before { background: var(--green); }
+.route-status[data-ai="none"]::before { background: var(--orange); }
 .route-app {
   --ns-font: var(--font);
   --ns-fg: var(--ink);
