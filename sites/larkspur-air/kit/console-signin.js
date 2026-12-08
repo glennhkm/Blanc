@@ -71,7 +71,7 @@ export function renderSignIn(root, { api, venueConfig, message = "" }) {
         el(
           "div",
           { class: "signin-card" },
-          el("span", { class: "venue-mark", "aria-hidden": "true" }, venueInitials(venueConfig.venueName)),
+          el("span", { class: "venue-mark", "aria-hidden": "true" }),
           el("h1", {}, venueConfig.venueName),
           el("p", { class: "lede" }, "Lost property desk"),
           status,

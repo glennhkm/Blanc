@@ -124,13 +124,14 @@ button { cursor: pointer; touch-action: manipulation; }
   letter-spacing: -0.022em;
 }
 
-/* The venue's own color, as a small mark: this is a different website from Blanc. */
+/* The venue's own mark (icon.svg) in its own color: this is a different website from Blanc. */
 .venue-brand-title::before {
   content: "";
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-  background: var(--venue-accent);
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: url("../icon.svg") center / cover no-repeat;
 }
 
 .header-actions { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
