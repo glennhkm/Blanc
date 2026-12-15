@@ -2,15 +2,9 @@
 // one consent step listing every origin → parallel blind searches of the approved venues only
 // → venue replies validated before anything is rendered. Venue replies are untrusted data.
 
-export const MAX_CANDIDATES_PER_VENUE = 5;
+import { CANDIDATE_LIMITS, MAX_CANDIDATES } from "../protocol/venue-protocol.js";
 
-const CANDIDATE_LIMITS = Object.freeze({
-  candidateId: 32,
-  venueDesk: 120,
-  foundDate: 32,
-  matchConfidence: 32,
-  challengePrompt: 200,
-});
+export const MAX_CANDIDATES_PER_VENUE = MAX_CANDIDATES;
 
 const AIRLINE_VENUE_ID = "larkspur_air";
 const BAG_CATEGORIES = new Set(["luggage", "backpack"]);

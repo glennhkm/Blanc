@@ -35,26 +35,7 @@ import { AiBackoff, SEARCH_TOOL, consumeTurnStream, decideFallback } from "./js/
 import { buildSearchSummary, normalizeSearchArgs, withConsentTimeout } from "./js/ai-search.js";
 import { PEER_ALLOW, PEER_DECLINE, checkPeerRequest, settleWithin } from "./js/peer-consent.js";
 import { createTurnGate } from "./js/turn-gate.js";
-
-const PROTOCOL_SNIPPET = `export function registerActions(actions) {
-  actions.register({
-    name: "search_lost_items",
-    effect: "read",
-    availability: "bridge",
-    callerOrigins: ["*"],
-    inputSchema: SEARCH_LOST_ITEMS_SCHEMA,
-    execute: (args) => store.search(args),
-  });
-  actions.register({
-    name: "claim_lost_item",
-    effect: "irreversible",
-    availability: "bridge",
-    confirmsInWindow: true,
-    callerOrigins: ["https://blanc.example"],
-    inputSchema: CLAIM_LOST_ITEM_SCHEMA,
-    execute: ({ candidateId }) => openVenueClaimWindow(store, venueConfig, candidateId),
-  });
-}`;
+import { JOIN_SNIPPET } from "./protocol/venue-protocol.js";
 
 const IS_LOCAL_DEV =
   typeof location !== "undefined" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
@@ -1349,13 +1330,13 @@ export function initBlancPage() {
       renderReadAloudToggle();
     });
 
-    if (els.protocolSnippet) els.protocolSnippet.textContent = PROTOCOL_SNIPPET;
+    if (els.protocolSnippet) els.protocolSnippet.textContent = JOIN_SNIPPET;
 
     els.protocolBtn?.addEventListener("click", () => els.protocolDialog?.showModal());
     els.protocolCloseBtn?.addEventListener("click", () => els.protocolDialog?.close());
     els.copyProtocolBtn?.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(PROTOCOL_SNIPPET);
+        await navigator.clipboard.writeText(JOIN_SNIPPET);
         if (els.copyProtocolStatus) els.copyProtocolStatus.textContent = "Copied to clipboard.";
       } catch {
         if (els.copyProtocolStatus) els.copyProtocolStatus.textContent = "Copy manually from above.";

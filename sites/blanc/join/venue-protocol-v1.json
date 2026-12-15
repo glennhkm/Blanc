@@ -1,0 +1,161 @@
+{
+  "version": "blanc-venue/1",
+  "hub": "http://localhost:8080",
+  "bridge": {
+    "page": "/bridge/action-bridge.html",
+    "manifest": "/bridge/agent-manifest.json",
+    "module": "/bridge/bridge-actions.js"
+  },
+  "actions": [
+    {
+      "name": "search_lost_items",
+      "effect": "read",
+      "availability": "bridge",
+      "callerOrigins": [
+        "*"
+      ],
+      "confirmsInWindow": false,
+      "summary": "Blind search. Open to any caller because it returns only five non-sensitive fields per candidate.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "color"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "backpack",
+              "luggage",
+              "electronics",
+              "wallet",
+              "documents",
+              "accessory",
+              "clothing",
+              "other"
+            ],
+            "description": "General item category such as backpack, luggage, or electronics."
+          },
+          "color": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32,
+            "description": "Primary visible color of the lost item, e.g. gray, black, navy."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Approximate date lost in YYYY-MM-DD format."
+          },
+          "keywords": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Short non-personal keywords like brand or material. Never include names, emails, or IDs."
+          }
+        }
+      }
+    },
+    {
+      "name": "claim_lost_item",
+      "effect": "irreversible",
+      "availability": "bridge",
+      "callerOrigins": [
+        "http://localhost:8080"
+      ],
+      "confirmsInWindow": true,
+      "summary": "Opens the venue's own window. The traveler answers the challenge and types their name and contact there. Only Blanc's exact origin may call it.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "candidateId"
+        ],
+        "properties": {
+          "candidateId": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 32,
+            "description": "Candidate ID returned by search_lost_items, e.g. WG-204. Never pass personal details or answers."
+          }
+        }
+      }
+    }
+  ],
+  "searchReply": {
+    "required": [
+      "ok",
+      "venueId",
+      "matched",
+      "candidates"
+    ],
+    "maxCandidates": 5,
+    "candidateFields": {
+      "candidateId": 32,
+      "venueDesk": 120,
+      "foundDate": 32,
+      "matchConfidence": 32,
+      "challengePrompt": 200
+    },
+    "forbiddenFields": [
+      "secretAnswer",
+      "secretAnswers",
+      "secretTokenGroups",
+      "secret_groups",
+      "answer",
+      "internalNotes",
+      "notes",
+      "storageLocation",
+      "claimantName",
+      "claimantContact",
+      "email",
+      "phone"
+    ]
+  },
+  "claimReply": {
+    "fields": [
+      "ok",
+      "claimCode",
+      "candidateId",
+      "venueId",
+      "pickupDesk",
+      "pickupHours",
+      "issuedAt",
+      "receiptHash"
+    ],
+    "rules": [
+      "The challenge answer is checked by the venue's code, never by a model.",
+      "Three wrong answers lock the item.",
+      "The traveler types name and contact only inside the venue's window.",
+      "The reply carries only a claim code, the pickup desk and hours, and a SHA-256 integrity digest of the receipt."
+    ]
+  },
+  "privacy": [
+    "Blanc sends at most 140 characters per search, with personal details stripped in the browser.",
+    "Blanc asks the traveler before any venue is searched.",
+    "Blanc keeps only the five candidate fields and drops everything else."
+  ],
+  "joinSteps": [
+    {
+      "title": "Register the two actions",
+      "body": "Add bridge/bridge-actions.js and bridge/agent-manifest.json as below. The official build copies action-bridge.html next to them."
+    },
+    {
+      "title": "Keep the vault on your server",
+      "body": "Your search answers from your own data and returns only the five candidate fields. Your claim window checks the answer in code."
+    },
+    {
+      "title": "Run Check my venue",
+      "body": "Paste your site's address on this page. It calls your bridge the way Blanc does and lists anything that would stop Blanc from using it."
+    },
+    {
+      "title": "Ask to be added",
+      "body": "When every step passes, press Request to join. It opens a pre-filled issue in Blanc's public repository. Blanc checks only the venues on its route list, a closed list by design, and adds a venue after a review."
+    }
+  ],
+  "joinRequest": {
+    "repository": "https://github.com/glennhkm/Blanc",
+    "template": "join-venue.yml"
+  }
+}

@@ -15,7 +15,7 @@
     "check-runtime": "node scripts/sync-runtime.mjs --check",
     "sync-shared": "node scripts/sync-shared.mjs",
     "check-shared": "node scripts/sync-shared.mjs --check",
-    "sync:all": "npm run sync-runtime && npm run sync-shared",
+    "sync:all": "npm run sync-runtime && npm run sync-shared && node scripts/build-protocol-json.mjs",
     "build:networks": "node scripts/build-all.mjs",
     "check:networks": "node scripts/build-all.mjs --check",
     "check:all": "npm run vendor:check && npm run check-runtime && npm run check-shared && npm run check:networks && npm test",

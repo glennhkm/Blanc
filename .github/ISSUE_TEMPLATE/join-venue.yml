@@ -1,0 +1,64 @@
+name: Join Blanc's route
+description: Ask Blanc to check your airport, airline or hotel for travelers' lost items.
+title: "Join request: "
+labels: ["venue-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for joining. Before you send this, run **Check my venue** on Blanc's `/join/` page; every step should pass.
+        Do not put personal data, secret answers or staff notes in this issue. It is public.
+  - type: input
+    id: venue-name
+    attributes:
+      label: Venue name
+      description: As travelers know it.
+      placeholder: Alderfield Airport
+    validations:
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: Site address
+      description: The origin that serves /bridge/action-bridge.html.
+      placeholder: https://lostandfound.your-venue.com
+    validations:
+      required: true
+  - type: dropdown
+    id: venue-type
+    attributes:
+      label: Venue type
+      options:
+        - Airport
+        - Airline
+        - Hotel
+        - Other travel venue
+    validations:
+      required: true
+  - type: input
+    id: protocol
+    attributes:
+      label: Protocol version
+      description: Filled in by the Request to join button.
+      placeholder: blanc-venue/1
+    validations:
+      required: true
+  - type: checkboxes
+    id: attest
+    attributes:
+      label: What the self-check cannot see
+      description: Check my venue cannot read these from outside, so please confirm them.
+      options:
+        - label: claim_lost_item lists only Blanc's exact origin in callerOrigins, never "*".
+          required: true
+        - label: Our claim window checks the challenge answer in code and locks the item after three wrong answers.
+          required: true
+        - label: Travelers type their name and contact only inside our window, and the claim reply carries no personal data.
+          required: true
+        - label: Search replies carry only the five protocol fields; secrets and staff notes stay on our server.
+          required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Optional. Route coverage, desk hours, or questions for the review.

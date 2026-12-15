@@ -22,6 +22,7 @@
         <a href="#top" class="brand" aria-label="Blanc home"><img class="brand-mark" src="icon.svg" alt="" width="22" height="22">Blanc</a>
 
         <nav class="topbar-actions" aria-label="Blanc">
+          <a href="./join/" class="nav-btn nav-link">For venues</a>
           <button
             id="ai-pill"
             type="button"
@@ -184,12 +185,13 @@
         </button>
         <input
           id="chat-input"
+          data-agent-check="input"
           type="text"
           autocomplete="off"
           placeholder="Describe what you lost"
           aria-label="Describe what you lost"
         >
-        <button id="chat-send-btn" type="submit" class="send-btn" aria-label="Ask Blanc" title="Ask Blanc">
+        <button id="chat-send-btn" data-agent-check="send" type="submit" class="send-btn" aria-label="Ask Blanc" title="Ask Blanc">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
           </svg>
@@ -206,12 +208,14 @@
         <button id="protocol-close-btn" type="button" class="nav-btn">Done</button>
       </div>
       <p class="drawer-note">
-        Any airport, airline or hotel can join from its own website: a blind <code>search_lost_items</code>
-        open to any caller, and a <code>claim_lost_item</code> popup limited to exact origins that returns a SHA-256 receipt digest.
+        An airport, airline or hotel joins from its own website with two actions: a blind <code>search_lost_items</code>
+        any caller may run, and a <code>claim_lost_item</code> window only Blanc's exact origin may open. The window
+        returns a claim code and a SHA-256 integrity digest. Blanc adds a venue to its route after a review.
       </p>
       <pre id="protocol-snippet" class="protocol-snippet"></pre>
       <div class="dialog-actions">
         <button id="copy-protocol-btn" type="button" class="btn-primary">Copy snippet</button>
+        <a href="./join/" class="link-btn">Full guide and self-check</a>
         <span id="copy-protocol-status" class="drawer-note" role="status" aria-live="polite"></span>
       </div>
     </dialog>
