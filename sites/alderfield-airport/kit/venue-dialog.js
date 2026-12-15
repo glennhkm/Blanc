@@ -8,6 +8,16 @@
 export function openConfirmDialog({ title, sentence, details, exact = "", okLabel = "Confirm", cancelLabel = "Cancel", signal }) {
   return new Promise((resolve) => {
     const dialog = document.createElement("dialog");
+    // Answer from the press itself: Chrome fires "close" with the next rendered frame, so a page
+    // that is not rendering would otherwise never answer. The first answer wins.
+    let settled = false;
+    const finish = (confirmed) => {
+      if (settled) return;
+      settled = true;
+      if (dialog.open) dialog.close(confirmed ? "confirm" : "decline");
+      dialog.remove();
+      resolve(confirmed);
+    };
     dialog.className = "assistant-review";
 
     const h2 = document.createElement("h2");
@@ -47,25 +57,27 @@ export function openConfirmDialog({ title, sentence, details, exact = "", okLabe
     okBtn.type = "button";
     okBtn.className = "btn-primary";
     okBtn.textContent = okLabel;
-    okBtn.addEventListener("click", () => dialog.close("confirm"));
+    okBtn.addEventListener("click", () => finish(true));
 
     const noBtn = document.createElement("button");
     noBtn.type = "button";
     noBtn.className = "btn-secondary assistant-decline";
     noBtn.textContent = cancelLabel;
-    noBtn.addEventListener("click", () => dialog.close("decline"));
+    noBtn.addEventListener("click", () => finish(false));
 
     const actions = document.createElement("div");
     actions.className = "form-actions";
     actions.append(okBtn, noBtn);
     parts.push(actions);
 
-    dialog.addEventListener("close", () => {
-      dialog.remove();
-      resolve(dialog.returnValue === "confirm");
+    // Escape is a Cancel.
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      finish(false);
     });
+    dialog.addEventListener("close", () => finish(dialog.returnValue === "confirm"));
     // A timeout elsewhere closes the card as Cancel, so nothing is left asking.
-    signal?.addEventListener("abort", () => { if (dialog.open) dialog.close("decline"); }, { once: true });
+    signal?.addEventListener("abort", () => finish(false), { once: true });
 
     dialog.append(...parts);
     document.body.append(dialog);

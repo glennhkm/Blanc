@@ -146,3 +146,29 @@ test("parallel sign-in attempts cannot get past the five-failure limit", async (
   assert.equal(statuses.filter((s) => s === 401).length, 5, statuses.join(","));
   assert.equal(statuses.filter((s) => s === 429).length, 5);
 });
+
+test("an unknown email costs the same password hash as a known one, so timing does not reveal staff emails", async () => {
+  const { call } = await setup();
+  const subtle = globalThis.crypto.subtle;
+  const original = subtle.deriveBits;
+  let runs = 0;
+  subtle.deriveBits = function (...args) {
+    runs += 1;
+    return original.apply(this, args);
+  };
+  try {
+    runs = 0;
+    await call("/api/auth/login", { method: "POST", body: { email: "dimas@larkspur.example", password: "wrong" }, ip: "198.51.100.1" });
+    const known = runs;
+    runs = 0;
+    await call("/api/auth/login", { method: "POST", body: { email: "nobody@larkspur.example", password: "wrong" }, ip: "198.51.100.2" });
+    const unknown = runs;
+    runs = 0;
+    await call("/api/auth/login", { method: "POST", body: { email: "demo@larkspur.example", password: "x" }, ip: "198.51.100.3" });
+    assert.equal(known, 1);
+    assert.equal(unknown, 1, "unknown email still runs PBKDF2 once");
+    assert.equal(runs, 1, "the passwordless demo row still runs PBKDF2 once");
+  } finally {
+    subtle.deriveBits = original;
+  }
+});

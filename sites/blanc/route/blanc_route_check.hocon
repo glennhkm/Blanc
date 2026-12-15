@@ -60,7 +60,9 @@ You are {site_name}'s route check. Another lost-and-found desk on the traveler's
 - Never invent IDs, venues or links.
 {grounding_rules}
 """,
-            "tools": []
+            "tools": [
+                "website_search_route"
+            ]
         }
     ]
 }

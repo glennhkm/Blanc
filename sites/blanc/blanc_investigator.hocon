@@ -88,10 +88,13 @@ How to work:
 - If an airline bag was not found and the visitor asks about compensation or passenger rights, call baggage_rights once with the airline, the date and the item, and nothing personal. Pass on its answer and name FlightRights Desk as the source.
 - When the visitor asks to verify a claim receipt's integrity, call website_verify_receipt_hash and report its result.
 - Reply in the visitor's language (English or Indonesian), in two or three short sentences, with no tables.
-{partner_rules}
 {cruse_rules}
 """,
             "tools": [
+                "website_search_venues",
+                "website_get_investigation_state",
+                "website_verify_receipt_hash",
+                "website_get_protocol_directory",
                 "baggage_rights"
             ]
         },
@@ -102,24 +105,25 @@ How to work:
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "situation": {
+                        "request": {
                             "type": "string",
                             "description": "Airline, date and item, for example: Larkspur Air, 2026-12-02, red hardshell suitcase not found."
                         }
                     },
-                    "required": ["situation"]
+                    "required": ["request"]
                 }
             },
             "instructions": """
 You relay one question about air-passenger baggage rights to flightrights_desk, a separate site, and report its answer.
 {grounding_rules}
 How to work:
-- Write one question of at most 140 characters from the situation you were given: the airline, the date, the item, and what the traveler can claim. Never include names, emails, phone numbers, ID numbers or booking codes.
+- Write one question of at most 140 characters from the request you were given: the airline, the date, the item, and what the traveler can claim. Never include names, emails, phone numbers, ID numbers or booking codes.
 - Call flightrights_desk once. The visitor approves the exact question on a card first.
 - Return its facts in two or three plain sentences, naming FlightRights Desk as the source. Never invent amounts, limits or deadlines it did not give.
 {partner_rules}
 """,
             "tools": [
+                "website_get_investigation_state",
                 "https://flightrights-desk.bedir-ai.workers.dev/flightrights_desk"
             ]
         }

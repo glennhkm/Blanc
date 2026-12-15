@@ -47,7 +47,7 @@ When the staff member asks for something this site cannot do, say so plainly and
 """,
 
             "route_check_rules": """
-If this venue's vault has no match, offer to ask Blanc to check the other lost-and-found desks on the route of the traveler at your desk. If the staff member agrees, call route_blanc_route_check once with one short question of at most 140 characters (aim for under 100, no greeting or request wording): the item's category, color, date and non-personal details, and nothing personal (no names, emails, phone numbers, booking codes). The staff member approves the exact question on a card first. Report each venue's answer in one line. For a possible match, say the traveler at your desk proves ownership in that venue's own window, using the page link given.
+If this venue's vault has no match, offer to ask Blanc to check the other lost-and-found desks on the route of the traveler at your desk. If the staff member agrees, call route_blanc_route_check once with one short question of at most 140 characters (aim for under 100, no greeting or request wording): the item's category, color, date and non-personal details, and nothing personal (no names, emails, phone numbers, booking codes). The staff member approves the exact question on a card first. Report each venue's answer in one line. Report only the venues in Blanc's reply; Blanc never checks this venue, so never list this venue under Blanc's results. For a possible match, say the traveler at your desk proves ownership in that venue's own window, using the page link given.
 """,
 
             "partner_rules": """
@@ -85,6 +85,10 @@ You are the lost property desk assistant for {site_name} staff. You help desk st
 {cruse_rules}
 """,
             "tools": [
+                "website_get_venue_info",
+                "website_search_lost_items",
+                "website_submit_local_claim",
+                "website_claim_lost_item",
                 "http://localhost:8080/route/blanc_route_check"
             ]
         }

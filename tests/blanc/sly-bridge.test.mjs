@@ -70,6 +70,22 @@ test("the investigator network never lets sly_data cross to peers or tools", asy
   }
 });
 
+test("no agent in any of our networks has an allow block, so no sly_data crosses a site boundary", async () => {
+  // Since upstream 2026-12-12 the calling agent's allow block decides what a peer gets and what
+  // comes back, and the front-man's to_upstream decides what a caller gets. None may exist.
+  const files = [
+    "sites/blanc/blanc_investigator.network.json",
+    "sites/blanc/route/blanc_route_check.network.json",
+    "sites/alderfield-airport/alderfield_vault.network.json",
+    "sites/larkspur-air/larkspur_vault.network.json",
+    "sites/windbell-grand/windbell_vault.network.json",
+  ];
+  for (const file of files) {
+    const network = JSON.parse(await readFile(new URL(`../../${file}`, import.meta.url), "utf8"));
+    for (const tool of network.tools) assert.equal(tool.allow, undefined, `${file}: ${tool.name}`);
+  }
+});
+
 // --- Proof with the runtime's own code against Blanc's real compiled network ---
 
 const RUNTIME = new URL("../../sites/blanc/runtime/", import.meta.url);
@@ -79,9 +95,17 @@ test("runtime pins: peers get allow-filtered sly_data and traces redact it (re-r
   const engine = await readFile(new URL("engine.js", RUNTIME), "utf8");
   assert.ok(
     runner.includes(
-      "const downstreamSly = filterSlyData(ctx.slyData, allowedDownstreamSly(ctx.network.getAgentSpec(ctx.frontMan)) || []);"
+      "const downstreamSly = filterSlyData(ctx.slyData, allowedDownstreamSly(callerSpec) || []);"
     ),
-    "peer calls must still filter sly_data through the front-man's allow block"
+    "peer calls must still filter sly_data through the calling agent's allow block"
+  );
+  assert.ok(
+    runner.includes("const accepted = filterSlyData(returned, allowedFromDownstreamSly(callerSpec));"),
+    "sly_data a peer returns must pass the calling agent's from_downstream allow block"
+  );
+  assert.ok(
+    engine.includes("return filterSlyData(slyData, allowedUpstreamSly(network.getAgentSpec(network.findFrontMan())));"),
+    "only allow.to_upstream keys leave a turn as private data shown to the visitor"
   );
   assert.ok(
     engine.includes("requestPayload: { ...request, sly_data: redactSlyData(request.sly_data) },"),
@@ -103,9 +127,12 @@ test("with Blanc's real network, a peer call carries no claimant data and the tr
   assert.ok(frontMan, "network has a front man");
 
   const ctxSly = { backend_token: "demo", blanc_claimant: { fullName: "Rina Pratama", email: "rina@example.com" } };
-  // Exactly what runner.js does before invoking a peer session:
-  const downstream = filterSlyData(ctxSly, allowedDownstreamSly(network.getAgentSpec(frontMan)) || []);
-  assert.deepEqual(downstream, {}, "peers receive no sly_data at all");
+  // Exactly what runner.js does before invoking a peer session, for every agent that could call one:
+  let downstream = {};
+  for (const tool of config.tools) {
+    downstream = filterSlyData(ctxSly, allowedDownstreamSly(network.getAgentSpec(tool.name)) || []);
+    assert.deepEqual(downstream, {}, `${tool.name}: peers receive no sly_data at all`);
+  }
   assert.ok(!JSON.stringify(redactSlyData(downstream) ?? {}).includes("Rina"));
   // And if a future allow block ever let the key through, the trace still shows no values:
   assert.deepEqual(redactSlyData(ctxSly), { backend_token: "<redacted>", blanc_claimant: "<redacted>" });

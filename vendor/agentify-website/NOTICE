@@ -1,3 +1,3 @@
-Contains unmodified files from cognizant-ai-labs/agentic-web (Apache-2.0), commit e648b7ec701aa0150bdbca7f5029135aa7d876b5.
+Contains unmodified files from cognizant-ai-labs/agentic-web (Apache-2.0), commit 8ed7a3da0faf3b83b3d2990047a47916a0030f33.
 Source folder: skills/agentify-website/ (runtime/**, three scripts, two templates) plus the upstream LICENSE.
 These files are not modified. Re-vendor with: node scripts/vendor-upstream.mjs --from <checkout>

@@ -18,6 +18,9 @@ const WRONG = "Email or password is incorrect.";
 const AUTH_BODY_BYTES = 2 * 1024;
 
 const enc = new TextEncoder();
+// Checked when the email is unknown or is the passwordless demo row, so every refused sign-in runs one full
+// PBKDF2 and the response time does not tell which staff emails exist. It never matches: its hash is all zeros.
+const DECOY_HASH = `pbkdf2-sha256$${PBKDF2_ITERATIONS}$${"A".repeat(22)}==$${"A".repeat(43)}=`;
 
 function b64(bytes) {
   let s = "";
@@ -172,7 +175,9 @@ export async function authRoute(ctx) {
     return refuse(429, "Too many sign-in attempts. Wait 15 minutes and try again.");
   }
   const row = email ? await db.first("SELECT id, display_name, password_hash, is_demo FROM staff WHERE email = ?", email) : null;
-  const ok = Boolean(row) && row.is_demo !== 1 && (await verifyPassword(password, row.password_hash));
+  const real = Boolean(row) && row.is_demo !== 1 && typeof row.password_hash === "string";
+  const matched = await verifyPassword(password, real ? row.password_hash : DECOY_HASH);
+  const ok = real && matched;
   if (!ok) return refuse(401, WRONG);
   const windowStart = Math.floor(now() / LOGIN_WINDOW_MS) * LOGIN_WINDOW_MS;
   await db.run("UPDATE rate_limits SET count = MAX(count - 1, 0) WHERE key = ? AND window_start = ?", limitKey, windowStart);

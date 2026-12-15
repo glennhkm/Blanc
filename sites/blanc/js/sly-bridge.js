@@ -3,9 +3,11 @@
 // Verified against runtime/ (engine.js, runner.js, kernel.js):
 //  - ctx.slyData is never placed into an LLM prompt (only coded tools, peer calls and the
 //    REST bearer token read it);
-//  - a peer call forwards only keys listed in the front-man's allow.to_downstream.sly_data
-//    (blanc_investigator has no allow block, so peers receive {}), and the trace runs
-//    redactSlyData on top.
+//  - a peer call forwards only keys listed in the calling agent's allow.to_downstream.sly_data
+//    (no Blanc agent has an allow block, so peers receive {} and nothing they return is
+//    kept), and the trace runs redactSlyData on top;
+//  - only keys in the front-man's allow.to_upstream are shown back as "private" notes, so the
+//    claimant vault never appears in the chat.
 // streamTurn() calls this.runTurn(), so wrapping runTurn on the instance covers both paths.
 
 export const CLAIMANT_SLY_KEY = "blanc_claimant";

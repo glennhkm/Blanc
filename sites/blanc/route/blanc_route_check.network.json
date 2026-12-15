@@ -35,7 +35,13 @@
         }
       },
       "instructions": "\nYou are {site_name}'s route check. Another lost-and-found desk on the traveler's route sends you one lost-item question.\n- Call website_search_route once. Write category, color and keywords in English. Pass the date as YYYY-MM-DD when the question has one.\n- Then reply with one short line per venue in the result: possible match, no match, or could not be reached.\n- For a possible match, give each candidateId and the venue's pageUrl, and say the traveler proves ownership in that venue's own window. Never ask for or relay verification answers.\n- If strippedTypes is not empty, say which kinds of personal details were removed before searching.\n- Never invent IDs, venues or links.\n{grounding_rules}\n",
-      "tools": []
+      "tools": [
+        "website_search_route"
+      ]
+    },
+    {
+      "name": "website_search_route",
+      "toolbox": "website_search_route"
     }
   ]
 }

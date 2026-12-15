@@ -266,6 +266,18 @@ export function checkIntake(raw) {
 
 // ---------------------------------------------------------------- routes
 
+/** The next free ID for an item logged at this desk, such as WG-211. */
+async function nextCandidateId(db, config) {
+  const ids = await db.all("SELECT candidate_id FROM items ORDER BY is_seed DESC, candidate_id");
+  const prefix = itemPrefix(config, ids);
+  let max = 100;
+  for (const { candidate_id: id } of ids) {
+    const m = /^([A-Z]{2,4})-(\d+)$/.exec(id);
+    if (m && m[1] === prefix) max = Math.max(max, Number(m[2]));
+  }
+  return `${prefix}-${max + 1}`;
+}
+
 /**
  * Staff routes (/api/staff/* and /media/*). ctx: { request, url, method, db, config, now, service }.
  * @param {{ staffId: string, displayName: string, isDemo: boolean }} session
@@ -277,7 +289,13 @@ export async function staffRoute(ctx, session) {
 
   if (path.startsWith("/media/")) {
     if (method !== "GET") return refuse(405, "This method is not allowed here.");
-    const row = await db.first("SELECT mime, bytes FROM photos WHERE id = ?", decodeURIComponent(path.slice(7)));
+    let photoId;
+    try {
+      photoId = decodeURIComponent(path.slice(7));
+    } catch {
+      return refuse(404, "Not found.");
+    }
+    const row = await db.first("SELECT mime, bytes FROM photos WHERE id = ?", photoId);
     if (!row) return refuse(404, "Not found.");
     return new Response(toBytes(row.bytes), {
       status: 200,
@@ -397,38 +415,40 @@ export async function staffRoute(ctx, session) {
     if (!body.ok) return body.response;
     const check = checkIntake(body.value);
     if (!check.ok) return json(400, check);
-    const ids = await db.all("SELECT candidate_id FROM items ORDER BY is_seed DESC, candidate_id");
-    const prefix = itemPrefix(config, ids);
-    let max = 100;
-    for (const { candidate_id: id } of ids) {
-      const m = /^([A-Z]{2,4})-(\d+)$/.exec(id);
-      if (m && m[1] === prefix) max = Math.max(max, Number(m[2]));
-    }
-    const candidateId = `${prefix}-${max + 1}`;
     const it = check.item;
-    const photoId = check.photo ? randomId("p") : null;
-    const statements = [];
-    if (check.photo) {
-      statements.push({
-        sql: "INSERT INTO photos (id, mime, bytes, width, height, is_seed, created_at) VALUES (?, 'image/webp', ?, ?, ?, 0, ?)",
-        params: [photoId, check.photo.bytes, check.photo.width, check.photo.height, now()],
-      });
+    // Two desks logging at once read the same highest ID. The batch is atomic, so the one that loses the
+    // primary key writes nothing (photo included) and tries again with a fresh number.
+    for (let attempt = 1; ; attempt += 1) {
+      const candidateId = await nextCandidateId(db, config);
+      const photoId = check.photo ? randomId("p") : null;
+      const statements = [];
+      if (check.photo) {
+        statements.push({
+          sql: "INSERT INTO photos (id, mime, bytes, width, height, is_seed, created_at) VALUES (?, 'image/webp', ?, ?, ?, 0, ?)",
+          params: [photoId, check.photo.bytes, check.photo.width, check.photo.height, now()],
+        });
+      }
+      statements.push(
+        {
+          sql: `INSERT INTO items (candidate_id, title, category, colors, keywords, found_date, venue_desk, challenge_prompt, secret_groups,
+                  internal_description, staff_notes, status, photo_id, created_at, created_by, is_seed)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stored', ?, ?, ?, 0)`,
+          params: [
+            candidateId, it.title, it.category, JSON.stringify(it.colors), JSON.stringify(it.keywords), it.foundDate,
+            it.venueDesk || config?.pickupDesk || "Lost & Found Desk", it.challengePrompt, JSON.stringify(it.secretTokenGroups),
+            it.internalDescription, it.staffNotes || "Logged at the desk.", photoId, now(), session.staffId,
+          ],
+        },
+        { sql: "INSERT INTO events (at, kind, staff_id, candidate_id, detail) VALUES (?, 'intake', ?, ?, '')", params: [now(), session.staffId, candidateId] }
+      );
+      try {
+        await db.batch(statements);
+      } catch (err) {
+        if (attempt >= 5 || !/unique|primary key|constraint/i.test(String(err?.message || err))) throw err;
+        continue;
+      }
+      return json(200, { ok: true, item: { candidateId, title: it.title, photoId } });
     }
-    statements.push(
-      {
-        sql: `INSERT INTO items (candidate_id, title, category, colors, keywords, found_date, venue_desk, challenge_prompt, secret_groups,
-                internal_description, staff_notes, status, photo_id, created_at, created_by, is_seed)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stored', ?, ?, ?, 0)`,
-        params: [
-          candidateId, it.title, it.category, JSON.stringify(it.colors), JSON.stringify(it.keywords), it.foundDate,
-          it.venueDesk || config?.pickupDesk || "Lost & Found Desk", it.challengePrompt, JSON.stringify(it.secretTokenGroups),
-          it.internalDescription, it.staffNotes || "Logged at the desk.", photoId, now(), session.staffId,
-        ],
-      },
-      { sql: "INSERT INTO events (at, kind, staff_id, candidate_id, detail) VALUES (?, 'intake', ?, ?, '')", params: [now(), session.staffId, candidateId] }
-    );
-    await db.batch(statements);
-    return json(200, { ok: true, item: { candidateId, title: it.title, photoId } });
   }
 
   // /api/staff/items/:id[/action]

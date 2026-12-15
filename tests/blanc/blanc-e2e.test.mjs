@@ -138,10 +138,24 @@ test("Blanc manifest, compiled network, and CALL_BUDGET satisfy MVP 0.3 federati
   const front = network.tools.find((t) => t.name === "blanc_investigator");
   assert.ok(front, "blanc_investigator front agent must exist");
   // Venues are searched by the search_venues site action through their bridges. FlightRights
-  // Desk stays a peer agent, reached only through the internal baggage_rights agent.
-  assert.deepEqual(front.tools, ["baggage_rights"]);
+  // Desk stays a peer agent, reached only through the internal baggage_rights agent. Each
+  // agent lists the website tools it calls by name (toolbox agents, upstream runtime 2026-12-11).
+  assert.deepEqual(front.tools, [
+    "website_search_venues",
+    "website_get_investigation_state",
+    "website_verify_receipt_hash",
+    "website_get_protocol_directory",
+    "baggage_rights",
+  ]);
   const rights = network.tools.find((t) => t.name === "baggage_rights");
-  assert.deepEqual(rights.tools, ["https://flightrights-desk.bedir-ai.workers.dev/flightrights_desk"]);
+  assert.deepEqual(rights.tools, [
+    "website_get_investigation_state",
+    "https://flightrights-desk.bedir-ai.workers.dev/flightrights_desk",
+  ]);
+  assert.deepEqual(Object.keys(rights.function.parameters.properties), ["request"], "callers pass plain text");
+  for (const name of front.tools.filter((t) => t.startsWith("website_"))) {
+    assert.ok(network.tools.some((t) => t.name === name && t.toolbox === name), `${name} is a toolbox agent`);
+  }
   assert.deepEqual(manifest.actions.agentTools, [
     "search_venues",
     "get_investigation_state",

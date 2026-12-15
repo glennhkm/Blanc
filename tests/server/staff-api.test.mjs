@@ -21,9 +21,22 @@ function webp(size) {
   return Buffer.from(bytes).toString("base64");
 }
 
-async function setup() {
+/** The same database, but every call waits like a network round trip to D1, so parallel requests interleave. */
+function withLatency(db, ms) {
+  const wait = () => new Promise((r) => setTimeout(r, ms));
+  const out = {};
+  for (const key of ["all", "first", "run", "batch", "exec"]) {
+    out[key] = async (...args) => {
+      await wait();
+      return db[key](...args);
+    };
+  }
+  return out;
+}
+
+async function setup({ latencyMs = 0 } = {}) {
   const raw = new DatabaseSync(":memory:");
-  const db = createSqliteDb(raw);
+  const db = latencyMs ? withLatency(createSqliteDb(raw), latencyMs) : createSqliteDb(raw);
   const clock = { t: T0 };
   const now = () => clock.t;
   await ensureVault(db, { seed: SEED, now });
@@ -167,6 +180,7 @@ test("intake item is searchable via /api/public/search immediately, with its pho
   assert.equal((await media.arrayBuffer()).byteLength, 2048);
   assert.equal((await call(`/media/${item.photoId}`)).status, 401);
   assert.equal((await call("/media/nope", { cookie: demo })).status, 404);
+  assert.equal((await call("/media/%E0%A4%A", { cookie: demo })).status, 404, "a malformed escape is not found, not a 503");
 });
 
 test("handover sets status handed_over for a staff item", async () => {
@@ -374,4 +388,14 @@ test("a sample item shows its latest claim's status in the console, and stays cl
   assert.equal(await status(), "claimed", "the latest claim decides");
   await call("/api/staff/demo/reset", { method: "POST", cookie: demo });
   assert.equal(await status(), "stored", "a demo reset puts it back");
+});
+
+test("parallel intakes each get their own candidate ID instead of a 503", async () => {
+  const { call, demo } = await setup({ latencyMs: 3 });
+  const results = await Promise.all(
+    [1, 2, 3].map(() => call("/api/staff/items", { method: "POST", cookie: demo, body: newItem }))
+  );
+  assert.deepEqual(results.map((r) => r.status), [200, 200, 200]);
+  const ids = await Promise.all(results.map(async (r) => (await r.json()).item.candidateId));
+  assert.equal(new Set(ids).size, 3, `distinct IDs: ${ids.join(", ")}`);
 });

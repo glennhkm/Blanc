@@ -18,6 +18,10 @@ test("each venue front agent can call Blanc's route check", async () => {
   for (const v of VENUES) {
     const net = await network(v);
     assert.ok(front(net).tools.includes(BLANC_ROUTE), v.dir);
+    const manifest = await readJson(`${v.dir}/agent-manifest.json`);
+    for (const action of manifest.actions.agentTools) {
+      assert.ok(front(net).tools.includes(`website_${action}`), `${v.dir} lists website_${action}`);
+    }
     // Replacement strings are expanded by the runtime, so the built instructions keep the placeholder.
     assert.match(front(net).instructions, /\{route_check_rules\}/, v.dir);
   }
@@ -58,8 +62,8 @@ test("venues no longer say they cannot check other venues", async () => {
 test("Blanc's route agent uses only website_search_route and the grounding rules", async () => {
   const net = await readJson("sites/blanc/route/blanc_route_check.network.json");
   const manifest = await readJson("sites/blanc/route/agent-manifest.json");
-  // Website tools reach the agent through actions.agentTools, so the HOCON lists no other tools.
-  assert.deepEqual(front(net).tools, []);
+  // The agent lists its one website tool by name (toolbox agents); nothing else.
+  assert.deepEqual(front(net).tools, ["website_search_route"]);
   assert.deepEqual(manifest.actions.agentTools, ["search_route"]);
   assert.match(front(net).instructions, /website_search_route/);
   assert.match(front(net).instructions, /own window/);
@@ -82,3 +86,13 @@ test("the route-check rules speak of the traveler at the staff member's desk", a
   }
 });
 
+
+test("each venue assistant reports only the venues Blanc answered for, never its own desk", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { join, resolve } = await import("node:path");
+  const root = resolve(import.meta.dirname, "../..");
+  for (const f of ["alderfield-airport/alderfield_vault.hocon", "larkspur-air/larkspur_vault.hocon", "windbell-grand/windbell_vault.hocon"]) {
+    const text = await readFile(join(root, "sites", f), "utf8");
+    assert.match(text, /Report only the venues in Blanc's reply; Blanc never checks this venue, so never list this venue under Blanc's results\./, f);
+  }
+});
