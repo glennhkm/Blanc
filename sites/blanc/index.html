@@ -22,27 +22,45 @@
         <a href="#top" class="brand" aria-label="Blanc home"><img class="brand-mark" src="icon.svg" alt="" width="22" height="22">Blanc</a>
 
         <nav class="topbar-actions" aria-label="Blanc">
-          <a href="./join/" class="nav-btn nav-link">For venues</a>
           <button
             id="ai-pill"
             type="button"
-            class="nav-btn ai-pill"
+            class="ai-pill"
             data-tone="off"
             aria-expanded="false"
             aria-controls="settings-drawer"
           >
             <span class="ai-pill-dot" aria-hidden="true"></span>
             <span id="ai-pill-label">AI</span>
+            <svg class="ai-pill-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
           </button>
           <button
-            id="xray-toggle-btn"
+            id="menu-btn"
             type="button"
-            class="nav-btn"
+            class="menu-btn"
+            aria-label="Menu"
             aria-expanded="false"
-            aria-controls="xray-panel"
+            aria-controls="topbar-menu"
           >
-            Privacy
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path class="menu-line menu-line-top" d="M4 8h16"/>
+              <path class="menu-line menu-line-bottom" d="M4 16h16"/>
+            </svg>
           </button>
+          <div id="topbar-menu" class="topbar-menu">
+            <a href="./join/" class="nav-btn nav-link">For venues</a>
+            <button
+              id="xray-toggle-btn"
+              type="button"
+              class="nav-btn"
+              aria-expanded="false"
+              aria-controls="xray-panel"
+            >
+              Privacy
+            </button>
+          </div>
         </nav>
       </div>
 
@@ -83,7 +101,21 @@
           <button id="read-aloud-btn" type="button" class="speech-pill" aria-pressed="true" hidden>Read aloud: On</button>
         </div>
 
-        <ol id="route-preview" class="route" aria-label="Places Blanc checks"></ol>
+        <button
+          id="route-toggle"
+          type="button"
+          class="route-toggle"
+          data-tone="idle"
+          aria-expanded="false"
+          aria-controls="route-preview"
+        >
+          <span class="route-toggle-dot" aria-hidden="true"></span>
+          <span id="route-toggle-label">Places Blanc checks</span>
+          <svg class="route-toggle-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+        <ol id="route-preview" class="route" aria-label="Places Blanc checks" hidden></ol>
       </section>
 
       <section id="zero-key-surface" class="chat-surface" aria-label="Investigation conversation">

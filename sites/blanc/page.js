@@ -36,6 +36,8 @@ import { buildSearchSummary, normalizeSearchArgs, withConsentTimeout } from "./j
 import { PEER_ALLOW, PEER_DECLINE, checkPeerRequest, settleWithin } from "./js/peer-consent.js";
 import { createTurnGate } from "./js/turn-gate.js";
 import { JOIN_SNIPPET } from "./protocol/venue-protocol.js";
+import { routeSummary } from "./js/route-summary.js";
+import { wireTopbarMenu } from "./js/topbar-menu.js";
 
 const IS_LOCAL_DEV =
   typeof location !== "undefined" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
@@ -140,6 +142,10 @@ export function initBlancPage() {
       settingsToggleBtn: document.getElementById("settings-toggle-btn"),
       settingsDrawer: document.getElementById("settings-drawer"),
       aiPill: document.getElementById("ai-pill"),
+      menuBtn: document.getElementById("menu-btn"),
+      topbarMenu: document.getElementById("topbar-menu"),
+      routeToggle: document.getElementById("route-toggle"),
+      routeToggleLabel: document.getElementById("route-toggle-label"),
       settingsCloseBtn: document.getElementById("settings-close-btn"),
       voiceStage: document.getElementById("voice-stage"),
       voiceBtn: document.getElementById("voice-btn"),
@@ -295,10 +301,17 @@ export function initBlancPage() {
     renderRoutePreview(state.venues);
   }
 
-  // The hero's route: the three independent websites Blanc can ask, with live status dots.
+  // The hero's route: the independent websites Blanc can ask, with live status dots. The list sits
+  // behind one button whose label says how many places there are and what is happening.
   function renderRoutePreview(venues) {
+    if (els.routeToggle) {
+      const summary = routeSummary(venues);
+      els.routeToggle.dataset.tone = summary.tone;
+      if (els.routeToggleLabel) els.routeToggleLabel.textContent = summary.label;
+    }
     const route = document.getElementById("route-preview");
     if (!route) return;
+    route.style.setProperty("--stops", String(Math.max(1, venues.length)));
     const TYPE_LABEL = { airport: "Airport", airline: "Airline", hotel: "Hotel" };
     route.replaceChildren(
       ...venues.map((v) => {
@@ -760,6 +773,12 @@ export function initBlancPage() {
         els.xrayToggleBtn.classList.remove("attention");
         void els.xrayToggleBtn.offsetWidth; // restart the animation
         els.xrayToggleBtn.classList.add("attention");
+        // On phones the Privacy button is folded into the menu, so the menu button carries the cue.
+        if (els.menuBtn) {
+          els.menuBtn.classList.remove("attention");
+          void els.menuBtn.offsetWidth;
+          els.menuBtn.classList.add("attention");
+        }
       }
     }
 
@@ -1266,6 +1285,16 @@ export function initBlancPage() {
   }
 
   function wireEvents() {
+    wireTopbarMenu({ button: els.menuBtn, menu: els.topbarMenu });
+
+    els.routeToggle?.addEventListener("click", () => {
+      const route = document.getElementById("route-preview");
+      if (!route) return;
+      const open = route.hidden;
+      route.hidden = !open;
+      els.routeToggle.setAttribute("aria-expanded", String(open));
+    });
+
     els.venuesToggleBtn?.addEventListener("click", () => {
       const open = els.venuesDrawer.hidden;
       els.venuesDrawer.hidden = !open;
