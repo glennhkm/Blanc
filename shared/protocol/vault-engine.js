@@ -5,7 +5,51 @@ export const MAX_CHALLENGE_ATTEMPTS = 3;
 export const MAX_ANSWER_CHARS = 160;
 export const MAX_ANSWER_TOKENS = 24;
 
-const DATE_TOLERANCE_DAYS = 2;
+// Blind matching is tiered. Exact attributes and a close date can be "high"; a near miss
+// (a shade of the same color family, a category travelers often confuse, a date a few days
+// off) is only ever "possible". Replies are ranked and capped, so widening never lists a vault.
+export const DATE_TOLERANCE_DAYS = 2;
+export const DATE_OUTER_DAYS = 5;
+export const MAX_SEARCH_CANDIDATES = 5;
+
+// Shade → family. A shade may sit in two families ("tan" is beige and brown).
+const COLOR_FAMILIES = Object.freeze({
+  gray: ["gray", "grey", "charcoal", "graphite", "slate", "ash", "gunmetal"],
+  black: ["black", "obsidian", "onyx", "jet", "ebony"],
+  white: ["white", "ivory", "cream", "pearl", "offwhite"],
+  beige: ["beige", "tan", "cream", "khaki", "sand", "camel", "taupe"],
+  brown: ["brown", "tan", "camel", "cognac", "chocolate", "chestnut", "tortoiseshell", "mocha", "coffee"],
+  red: ["red", "burgundy", "maroon", "crimson", "wine", "scarlet", "cherry"],
+  pink: ["pink", "rose", "blush", "fuchsia", "magenta", "salmon"],
+  orange: ["orange", "rust", "coral", "amber", "peach", "terracotta"],
+  yellow: ["yellow", "mustard", "lemon", "amber"],
+  gold: ["gold", "golden", "brass"],
+  silver: ["silver", "steel", "chrome", "platinum", "metallic"],
+  green: ["green", "emerald", "olive", "lime", "mint", "sage", "teal", "khaki"],
+  blue: ["blue", "navy", "cobalt", "azure", "sky", "teal", "denim", "indigo", "turquoise"],
+  purple: ["purple", "violet", "lilac", "lavender", "plum", "mauve", "indigo"],
+});
+
+const FAMILIES_BY_SHADE = (() => {
+  const map = new Map();
+  for (const [family, shades] of Object.entries(COLOR_FAMILIES)) {
+    for (const shade of shades) map.set(shade, [...(map.get(shade) || []), family]);
+  }
+  return map;
+})();
+
+// Categories travelers and staff often file differently: a duffel is a backpack to one and
+// luggage to the other; a passport wallet is a wallet or a document; a scarf is clothing or
+// an accessory. Only these pairs widen; electronics and "other" never do.
+const RELATED_CATEGORIES = Object.freeze({
+  backpack: ["luggage"],
+  luggage: ["backpack"],
+  wallet: ["documents"],
+  documents: ["wallet"],
+  clothing: ["accessory"],
+  accessory: ["clothing"],
+});
+
 const CLAIM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const RECEIPT_PAYLOAD_KEYS = [
   "claimCode",
@@ -58,51 +102,90 @@ function isPlainObject(value) {
   return proto === Object.prototype || proto === null;
 }
 
+/** The color families a color phrase belongs to ("navy" → ["blue"], "tan" → ["beige", "brown"]). */
+export function colorFamiliesOf(value) {
+  const families = new Set();
+  for (const token of tokenize(value)) {
+    for (const family of FAMILIES_BY_SHADE.get(token) || []) families.add(family);
+  }
+  return [...families];
+}
+
+/** Categories one search reads: the asked category first, then those travelers confuse it with. */
+export function searchCategoriesFor(category) {
+  const cat = normalizeText(category);
+  if (!cat) return [];
+  return [cat, ...(RELATED_CATEGORIES[cat] || [])];
+}
+
+function compareMatches(a, b) {
+  return (
+    Number(b.high) - Number(a.high) ||
+    Number(b.exactColor) - Number(a.exactColor) ||
+    Number(b.exactCategory) - Number(a.exactCategory) ||
+    Number(a.outerDate) - Number(b.outerDate) ||
+    b.keywordOverlap - a.keywordOverlap ||
+    a.dayGap - b.dayGap ||
+    (a.candidateId < b.candidateId ? -1 : a.candidateId > b.candidateId ? 1 : 0)
+  );
+}
+
 export function searchVault(items, query) {
   if (!Array.isArray(items) || !query || typeof query !== "object") {
     return { matched: false, candidateCount: 0, candidates: [] };
   }
 
-  const targetCategory = normalizeText(query.category);
-  if (!targetCategory) {
+  const categories = searchCategoriesFor(query.category);
+  if (categories.length === 0) {
     return { matched: false, candidateCount: 0, candidates: [] };
   }
+  const [targetCategory] = categories;
 
   const targetColorTokens = tokenize(query.color);
+  const targetFamilies = new Set(colorFamiliesOf(query.color));
   const targetKeywords = tokenize(query.keywords);
 
-  const candidates = [];
+  const matches = [];
 
   for (const item of items) {
     if (!item || typeof item !== "object") continue;
-    if (normalizeText(item.category) !== targetCategory) continue;
+    const itemCategory = normalizeText(item.category);
+    if (!categories.includes(itemCategory)) continue;
 
-    const itemColors = new Set((Array.isArray(item.colors) ? item.colors : []).flatMap(tokenize));
-    const colorMatches =
-      targetColorTokens.length > 0 &&
-      targetColorTokens.some((tok) => itemColors.has(tok));
-    if (!colorMatches) continue;
+    const itemColorList = Array.isArray(item.colors) ? item.colors : [];
+    const itemColors = new Set(itemColorList.flatMap(tokenize));
+    const exactColor = targetColorTokens.some((tok) => itemColors.has(tok));
+    const familyColor =
+      !exactColor && itemColorList.some((c) => colorFamiliesOf(c).some((f) => targetFamilies.has(f)));
+    if (!exactColor && !familyColor) continue;
 
+    let dayGap = 0;
     if (query.date) {
       const diff = daysApart(item.foundDate, query.date);
-      if (diff === null || diff > DATE_TOLERANCE_DAYS) continue;
+      if (diff === null || diff > DATE_OUTER_DAYS) continue;
+      dayGap = diff;
     }
+    const outerDate = dayGap > DATE_TOLERANCE_DAYS;
 
-    const itemKeywords = new Set(
-      (Array.isArray(item.keywords) ? item.keywords : []).flatMap(tokenize)
-    );
+    const itemKeywords = new Set((Array.isArray(item.keywords) ? item.keywords : []).flatMap(tokenize));
     const keywordOverlap = targetKeywords.filter((k) => itemKeywords.has(k)).length;
-    const matchConfidence = keywordOverlap > 0 ? "high" : "possible";
+    const exactCategory = itemCategory === targetCategory;
+    const high = exactCategory && exactColor && !outerDate && keywordOverlap > 0;
 
-    // Strictly return ONLY blind public fields — never secrets or internal notes.
-    candidates.push({
+    matches.push({ item, candidateId: String(item.candidateId), high, exactColor, exactCategory, outerDate, keywordOverlap, dayGap });
+  }
+
+  // Strictly return ONLY blind public fields — never secrets or internal notes.
+  const candidates = matches
+    .sort(compareMatches)
+    .slice(0, MAX_SEARCH_CANDIDATES)
+    .map(({ item, high }) => ({
       candidateId: String(item.candidateId),
       venueDesk: String(item.venueDesk),
       foundDate: String(item.foundDate),
-      matchConfidence,
+      matchConfidence: high ? "high" : "possible",
       challengePrompt: String(item.challengePrompt),
-    });
-  }
+    }));
 
   return {
     matched: candidates.length > 0,

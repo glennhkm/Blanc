@@ -11,8 +11,8 @@
 import {
   MAX_CHALLENGE_ATTEMPTS,
   createClaimReceipt,
-  normalizeText,
   searchVault,
+  searchCategoriesFor,
   verifyChallenge,
 } from "../../protocol/vault-engine.js";
 import { checkClaimInputs } from "../../protocol/claim-inputs.js";
@@ -105,11 +105,12 @@ export function createVaultService({ db, config, now = Date.now }) {
       if (!query || typeof query !== "object" || Array.isArray(query)) {
         return { ok: false, reason: "Please provide category and color to search.", field: "category" };
       }
-      const category = normalizeText(query.category);
-      const rows = category
+      // The asked category plus the ones travelers confuse it with; searchVault ranks them.
+      const categories = searchCategoriesFor(query.category);
+      const rows = categories.length
         ? await db.all(
-            `SELECT ${ITEM_COLUMNS} FROM items WHERE category = ? AND (is_seed = 1 OR status = 'stored') LIMIT 200`,
-            category
+            `SELECT ${ITEM_COLUMNS} FROM items WHERE category IN (${categories.map(() => "?").join(", ")}) AND (is_seed = 1 OR status = 'stored') LIMIT 200`,
+            ...categories
           )
         : [];
       const t = now();

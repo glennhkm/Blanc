@@ -64,7 +64,7 @@ test("searchVault matches gray backpack within +-2 days and NEVER leaks secret o
   assert.ok(!serialized.includes("secretTokenGroups".toLowerCase()), "secret schema key leaked");
 });
 
-test("searchVault returns matched false when date is outside +-2 day tolerance", () => {
+test("searchVault returns matched false when the date is outside the 5-day outer window", () => {
   const result = searchVault(SAMPLE_ITEMS, {
     category: "electronics",
     color: "black",

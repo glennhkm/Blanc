@@ -66,7 +66,7 @@ All three venues and Blanc share a pure-ESM, zero-dependency protocol layer (`No
 
 ### 3.1 `vault-engine.js`
 - `normalizeText(value)` — Lowercases, strips punctuation, collapses whitespace.
-- `searchVault(items, query)` — Blind matching across `category`, `color`, `date` (±2 calendar days tolerance), and optional `keywords`.
+- `searchVault(items, query)` — Blind matching across `category`, `color`, `date` (±2 days close, ±5 days outer), and optional `keywords`; color families (navy ⊂ blue) and confusable categories (backpack ↔ luggage, wallet ↔ documents, clothing ↔ accessory) widen recall but only as "possible"; replies are ranked and capped at 5.
   - **Strict Confidentiality Invariant:** Output objects contain ONLY `{ candidateId, venueDesk, foundDate, matchConfidence, challengePrompt }`. Fields `secretKeywords`, `internalDescription`, and `staffNotes` are NEVER returned.
 - `verifyChallenge(item, submittedAnswer, attemptState)` — Deterministic check verifying that all required token groups in `item.secretTokenGroups` appear in `normalizeText(submittedAnswer)`.
   - Enforces `MAX_ATTEMPTS = 3`. Once `attempts >= 3`, returns `{ ok: false, locked: true, attemptsRemaining: 0, reason }` without verifying further answers.

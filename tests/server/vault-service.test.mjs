@@ -193,3 +193,11 @@ test("a right answer on the first try leaves no empty attempt row", async () => 
   assert.equal((await service.claim({ candidateId: "WG-310", secretAnswer: "kiwi", ...claimant }, visitor("v:b"))).ok, true);
   assert.equal((await db.first("SELECT COUNT(*) AS n FROM claim_attempts")).n, 0);
 });
+
+test("search reads related categories, so luggage finds the gray backpack as a possible match", async () => {
+  const { service } = await setup();
+  const res = await service.search({ category: "luggage", color: "gray", date: "2026-12-02", keywords: "canvas" });
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.candidates.map((c) => c.candidateId), ["WG-204"]);
+  assert.equal(res.candidates[0].matchConfidence, "possible");
+});
