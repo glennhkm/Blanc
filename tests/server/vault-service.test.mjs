@@ -201,3 +201,13 @@ test("search reads related categories, so luggage finds the gray backpack as a p
   assert.deepEqual(res.candidates.map((c) => c.candidateId), ["WG-204"]);
   assert.equal(res.candidates[0].matchConfidence, "possible");
 });
+
+test("search follows the found-after-loss date rule on the real seed (WG-204 found 2026-12-02)", async () => {
+  const { service } = await setup();
+  const q = { category: "backpack", color: "gray", keywords: "canvas" };
+  const conf = async (date) => (await service.search({ ...q, date })).candidates.find((c) => c.candidateId === "WG-204")?.matchConfidence;
+  assert.equal(await conf("2026-11-25"), "high"); // handed in 7 days after the loss
+  assert.equal(await conf("2026-11-10"), "possible"); // handed in 22 days after the loss
+  assert.equal(await conf("2026-12-04"), "high"); // traveler's date 2 days late
+  assert.equal(await conf("2026-12-05"), undefined); // found 3 days before the loss: impossible
+});

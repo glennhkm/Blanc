@@ -8,7 +8,7 @@ import {
   colorFamiliesOf,
   MAX_SEARCH_CANDIDATES,
   DATE_TOLERANCE_DAYS,
-  DATE_OUTER_DAYS,
+  DATE_HIGH_AFTER_DAYS,
 } from "../../shared/protocol/vault-engine.js";
 
 function item(id, over = {}) {
@@ -28,9 +28,9 @@ function item(id, over = {}) {
 const ids = (res) => res.candidates.map((c) => c.candidateId);
 const conf = (res, id) => res.candidates.find((c) => c.candidateId === id)?.matchConfidence;
 
-test("date windows: close is 2 days, outer is 5 days", () => {
+test("date rule: 2 days of slack before the loss, high up to 7 days after it", () => {
   assert.equal(DATE_TOLERANCE_DAYS, 2);
-  assert.equal(DATE_OUTER_DAYS, 5);
+  assert.equal(DATE_HIGH_AFTER_DAYS, 7);
   assert.equal(MAX_SEARCH_CANDIDATES, 5);
 });
 
@@ -77,13 +77,40 @@ test("a related category matches as possible; an unrelated one never does", () =
   assert.equal(unrelated.matched, false);
 });
 
-test("a date 3 to 5 days off matches as possible; 6 days off does not match", () => {
-  const vault = [item("A", { foundDate: "2026-12-02" })];
-  const q = { category: "backpack", color: "gray", keywords: "canvas" };
-  assert.equal(conf(searchVault(vault, { ...q, date: "2026-12-04" }), "A"), "high");
-  assert.equal(conf(searchVault(vault, { ...q, date: "2026-12-07" }), "A"), "possible");
-  assert.equal(conf(searchVault(vault, { ...q, date: "2026-11-27" }), "A"), "possible");
-  assert.equal(searchVault(vault, { ...q, date: "2026-12-08" }).matched, false);
+test("an item found up to 2 days before the loss date can still be high", () => {
+  const q = { category: "backpack", color: "gray", date: "2026-12-02", keywords: "canvas" };
+  assert.equal(conf(searchVault([item("A", { foundDate: "2026-12-02" })], q), "A"), "high");
+  assert.equal(conf(searchVault([item("A", { foundDate: "2026-11-30" })], q), "A"), "high");
+});
+
+test("an item found more than 2 days before the loss date never matches", () => {
+  const q = { category: "backpack", color: "gray", date: "2026-12-02", keywords: "canvas" };
+  assert.equal(searchVault([item("A", { foundDate: "2026-11-29" })], q).matched, false);
+  assert.equal(searchVault([item("A", { foundDate: "2026-10-02" })], q).matched, false);
+});
+
+test("an item found up to 7 days after the loss date can be high", () => {
+  const q = { category: "backpack", color: "gray", date: "2026-12-02", keywords: "canvas" };
+  assert.equal(conf(searchVault([item("A", { foundDate: "2026-12-04" })], q), "A"), "high");
+  assert.equal(conf(searchVault([item("A", { foundDate: "2026-12-09" })], q), "A"), "high");
+});
+
+test("an item found more than 7 days after the loss date still matches, as possible", () => {
+  const q = { category: "backpack", color: "gray", date: "2026-12-02", keywords: "canvas" };
+  assert.equal(conf(searchVault([item("A", { foundDate: "2026-12-10" })], q), "A"), "possible");
+  assert.equal(conf(searchVault([item("A", { foundDate: "2026-12-30" })], q), "A"), "possible");
+  assert.equal(conf(searchVault([item("A", { foundDate: "2027-03-01" })], q), "A"), "possible");
+});
+
+test("without a date, an item's found date never excludes it", () => {
+  const res = searchVault([item("A", { foundDate: "2025-01-01" })], { category: "backpack", color: "gray", keywords: "canvas" });
+  assert.equal(conf(res, "A"), "high");
+});
+
+test("among equal matches, the one found nearer the loss date ranks first", () => {
+  const vault = [item("LATE", { foundDate: "2026-12-20" }), item("SOON", { foundDate: "2026-12-12" })];
+  const res = searchVault(vault, { category: "backpack", color: "gray", date: "2026-12-02", keywords: "canvas" });
+  assert.deepEqual(ids(res), ["SOON", "LATE"]);
 });
 
 test("high needs exact category, exact color, a close or absent date and a shared keyword", () => {
@@ -97,7 +124,7 @@ test("replies are ranked: high first, then exact color, exact category, nearer d
   const vault = [
     item("FAMILY", { colors: ["charcoal"] }), // gray family, exact category
     item("RELATED", { category: "luggage" }), // exact color, related category
-    item("FAR", { foundDate: "2026-11-28" }), // exact everything, 4 days off
+    item("FAR", { foundDate: "2026-12-12" }), // exact everything, found 10 days after
     item("HIGH"), // exact everything, close date, keyword
     item("NEAR-B", { keywords: ["leather"] }), // exact, no keyword
     item("NEAR-A", { keywords: ["leather"] }),

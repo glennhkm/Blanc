@@ -5,11 +5,17 @@ export const MAX_CHALLENGE_ATTEMPTS = 3;
 export const MAX_ANSWER_CHARS = 160;
 export const MAX_ANSWER_TOKENS = 24;
 
-// Blind matching is tiered. Exact attributes and a close date can be "high"; a near miss
-// (a shade of the same color family, a category travelers often confuse, a date a few days
-// off) is only ever "possible". Replies are ranked and capped, so widening never lists a vault.
+// Blind matching is tiered. Exact attributes and a found date soon after the loss can be
+// "high"; a near miss (a shade of the same color family, a category travelers often confuse,
+// an item handed in long after) is only ever "possible". Replies are ranked and capped, so
+// widening never lists a vault.
+//
+// The query date is when the traveler LOST it; the vault holds when staff FOUND it. An item
+// cannot be found before it was lost, so only DATE_TOLERANCE_DAYS of slack (a misremembered
+// day) is allowed before the loss date. After it there is no limit: the venue's retention
+// period already decides what is still in the vault.
 export const DATE_TOLERANCE_DAYS = 2;
-export const DATE_OUTER_DAYS = 5;
+export const DATE_HIGH_AFTER_DAYS = 7;
 export const MAX_SEARCH_CANDIDATES = 5;
 
 // Shade → family. A shade may sit in two families ("tan" is beige and brown).
@@ -84,11 +90,12 @@ function parseIsoDateUtc(dateStr) {
   return ms;
 }
 
-function daysApart(dateA, dateB) {
+/** Days from dateB to dateA (positive when dateA is later), or null for an invalid date. */
+function daysBetween(dateA, dateB) {
   const a = parseIsoDateUtc(dateA);
   const b = parseIsoDateUtc(dateB);
   if (a === null || b === null) return null;
-  return Math.abs(a - b) / (24 * 60 * 60 * 1000);
+  return (a - b) / (24 * 60 * 60 * 1000);
 }
 
 function tokenize(value) {
@@ -160,12 +167,13 @@ export function searchVault(items, query) {
     if (!exactColor && !familyColor) continue;
 
     let dayGap = 0;
+    let outerDate = false;
     if (query.date) {
-      const diff = daysApart(item.foundDate, query.date);
-      if (diff === null || diff > DATE_OUTER_DAYS) continue;
-      dayGap = diff;
+      const foundAfterLoss = daysBetween(item.foundDate, query.date);
+      if (foundAfterLoss === null || foundAfterLoss < -DATE_TOLERANCE_DAYS) continue;
+      dayGap = Math.abs(foundAfterLoss);
+      outerDate = foundAfterLoss > DATE_HIGH_AFTER_DAYS;
     }
-    const outerDate = dayGap > DATE_TOLERANCE_DAYS;
 
     const itemKeywords = new Set((Array.isArray(item.keywords) ? item.keywords : []).flatMap(tokenize));
     const keywordOverlap = targetKeywords.filter((k) => itemKeywords.has(k)).length;
