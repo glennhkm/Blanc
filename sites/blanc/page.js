@@ -159,6 +159,9 @@ export function initBlancPage() {
       chatSendBtn: document.getElementById("chat-send-btn"),
       resetChatBtn: document.getElementById("reset-chat-btn"),
       protocolBtn: document.getElementById("protocol-btn"),
+      personaBtn: document.getElementById("persona-btn"),
+      personaDialog: document.getElementById("persona-dialog"),
+      personaCloseBtn: document.getElementById("persona-close-btn"),
       protocolDialog: document.getElementById("protocol-dialog"),
       protocolCloseBtn: document.getElementById("protocol-close-btn"),
       protocolSnippet: document.getElementById("protocol-snippet"),
@@ -1363,6 +1366,8 @@ export function initBlancPage() {
 
     els.protocolBtn?.addEventListener("click", () => els.protocolDialog?.showModal());
     els.protocolCloseBtn?.addEventListener("click", () => els.protocolDialog?.close());
+    els.personaBtn?.addEventListener("click", () => els.personaDialog?.showModal());
+    els.personaCloseBtn?.addEventListener("click", () => els.personaDialog?.close());
     els.copyProtocolBtn?.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(JOIN_SNIPPET);

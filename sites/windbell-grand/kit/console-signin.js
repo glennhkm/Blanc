@@ -1,6 +1,6 @@
 // Staff console sign-in: one-click demo account first, email and password below it.
 
-import { el, fill } from "./console-ui.js";
+import { el, fill, travelerViewUrl } from "./console-ui.js";
 
 export const SIGNIN_LINE = "This is a sample staff page. Use the demo account to look around.";
 
@@ -80,9 +80,22 @@ export function renderSignIn(root, { api, venueConfig, message = "" }) {
           form,
           el("p", { class: "signin-note" }, SIGNIN_LINE)
         ),
-        el("p", { class: "signin-foot" }, `${venueConfig.venueName} is a fictional demo venue.`)
+        el(
+          "p",
+          { class: "signin-foot" },
+          `${venueConfig.venueName} is a fictional demo venue.`,
+          travelerLink(venueConfig)
+        )
       )
     );
     demoBtn.focus();
   });
+}
+
+/** " Traveler view" link to Blanc, or nothing when the config names no Blanc origin. */
+function travelerLink(venueConfig) {
+  const href = travelerViewUrl(venueConfig);
+  return href
+    ? [" ", el("a", { class: "persona-link", href, target: "_blank", rel: "noopener noreferrer" }, "Traveler view")]
+    : null;
 }

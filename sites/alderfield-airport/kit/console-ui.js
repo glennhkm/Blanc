@@ -15,6 +15,21 @@ export function parseRoute(hash) {
   return VIEWS.includes(parts[0]) ? { view: parts[0] } : { view: "overview" };
 }
 
+/**
+ * The traveler side of the persona switch: Blanc's page, the one origin this venue lets open
+ * its claim window. Null when the config names no http(s) origin.
+ */
+export function travelerViewUrl(venueConfig) {
+  const origin = venueConfig?.allowedClaimOrigins?.[0];
+  if (typeof origin !== "string") return null;
+  try {
+    const url = new URL(origin);
+    return url.protocol === "https:" || url.protocol === "http:" ? `${url.origin}/` : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Scales (w, h) down so the long side is at most max. Never upscales. */
 export function fitWithin(w, h, max = 1200) {
   const width = Math.max(0, Number(w) || 0);

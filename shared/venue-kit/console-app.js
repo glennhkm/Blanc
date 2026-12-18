@@ -1,7 +1,7 @@
 // Staff console: session guard, shell (sidebar, top bar, staff chip), hash routing and views.
 // Every read and write goes through this venue's own /api (createVenueApi). textContent only.
 
-import { el, fill, icon, parseRoute } from "./console-ui.js";
+import { el, fill, icon, parseRoute, travelerViewUrl } from "./console-ui.js";
 import { renderSignIn, venueInitials } from "./console-signin.js";
 import { renderOverview } from "./console-overview.js";
 import { renderCatalog } from "./console-catalog.js";
@@ -102,6 +102,7 @@ function createShell({ root, api, venueConfig, siteBase, session, mountAssistant
       )
     : null;
 
+  const travelerHref = travelerViewUrl(venueConfig);
   const sheet = createItemSheet(ctx);
   ctx.sheet = sheet;
 
@@ -131,6 +132,9 @@ function createShell({ root, api, venueConfig, siteBase, session, mountAssistant
           el("span", { class: "venue-mark", "aria-hidden": "true" }),
           title,
           el("span", { class: "spacer" }),
+          travelerHref
+            ? el("a", { class: "c-btn persona-link", href: travelerHref, target: "_blank", rel: "noopener noreferrer" }, "Traveler view")
+            : null,
           el(
             "span",
             { class: "staff-chip" },

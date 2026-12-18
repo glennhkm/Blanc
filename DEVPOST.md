@@ -31,12 +31,12 @@ One lost-item report, checked privately by every airport, airline and hotel on y
 | **Black airport earbuds** | Alderfield Airport matches (AF-102). Answer wrong three times and the claim locks, even after a reload or in a new window. | `MKP` |
 | **Red suitcase on flight** | No venue matches. Blanc offers to ask FlightRights Desk, another team's live site, about your passenger rights. A card shows the exact question first. | — |
 
-**Both sides of the desk (two roles).** You can play both the traveler and the venue staff:
+**Both sides of the desk (two roles).** You can play both the traveler and the venue staff. In Blanc's top bar, **Staff view** lists each venue's staff console and opens it in a new tab. Each console has **Traveler view** to come back.
 
 | Role | Where | How |
 | --- | --- | --- |
 | Traveler | https://blanc-travel.pages.dev | No sign-in |
-| Venue staff | https://windbell-grand.pages.dev/staff/ (also Alderfield Airport and Larkspur Air) | Tap the one-click **demo account** |
+| Venue staff | **Staff view** in Blanc's top bar, or https://windbell-grand.pages.dev/staff/ (also Alderfield Airport and Larkspur Air) | Tap the one-click **demo account** |
 
 In the staff console you can browse the photo catalog, log a found item with a sealed ownership question, reveal an answer (logged), unlock a lockout and see the claim you just made arrive. For the demo account, traveler details are masked, and the demo data restocks every 24 hours.
 

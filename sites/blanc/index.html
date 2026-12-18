@@ -50,6 +50,15 @@
             </svg>
           </button>
           <div id="topbar-menu" class="topbar-menu">
+            <button
+              id="persona-btn"
+              type="button"
+              class="nav-btn"
+              aria-haspopup="dialog"
+              aria-controls="persona-dialog"
+            >
+              Staff view
+            </button>
             <a href="./join/" class="nav-btn nav-link">For venues</a>
             <button
               id="xray-toggle-btn"
@@ -250,6 +259,23 @@
         <a href="./join/" class="link-btn">Full guide and self-check</a>
         <span id="copy-protocol-status" class="drawer-note" role="status" aria-live="polite"></span>
       </div>
+    </dialog>
+    <dialog id="persona-dialog" class="protocol-dialog persona-dialog" aria-labelledby="persona-dialog-title">
+      <div class="dialog-head">
+        <h2 id="persona-dialog-title">Switch to venue staff</h2>
+        <button id="persona-close-btn" type="button" class="nav-btn">Done</button>
+      </div>
+      <p class="drawer-note">
+        Here you are the traveler. Each venue runs its own staff console on its own website: log found items,
+        reveal a sealed answer, unlock a lockout and see your claims arrive. Sign in with the one-click demo account.
+        It opens in a new tab, so your search here stays.
+      </p>
+      <ul class="persona-list">
+        <li><a class="persona-venue" href="http://127.0.0.1:8081/staff/" target="_blank" rel="noopener noreferrer"><strong>Alderfield Airport</strong><span>Airport staff console</span></a></li>
+        <li><a class="persona-venue" href="http://[::1]:8082/staff/" target="_blank" rel="noopener noreferrer"><strong>Larkspur Air</strong><span>Airline staff console</span></a></li>
+        <li><a class="persona-venue" href="http://127.0.0.1:8083/staff/" target="_blank" rel="noopener noreferrer"><strong>Windbell Grand Hotel</strong><span>Hotel staff console</span></a></li>
+      </ul>
+      <p class="drawer-note">Demo places are fictional. Traveler details are masked for the demo account. Each console has <strong>Traveler view</strong> to come back here.</p>
     </dialog>
   </body>
 </html>
