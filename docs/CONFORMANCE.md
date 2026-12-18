@@ -4,10 +4,14 @@ This page maps the spec ([`docs/worldwide_agentic_web_mvp_spec.md`](https://gith
 in cognizant-ai-labs/agentic-web) to how Blanc meets it, the evidence, and how to check it yourself in under a minute.
 
 - **Runtime:** every site runs the official runtime **unmodified**, vendored from upstream commit
-  `e648b7e` (`vendor/agentify-website/UPSTREAM.json` holds a SHA-256 for each file; `npm run vendor:check`
+  `0cd82ff` (`vendor/agentify-website/UPSTREAM.json` holds a SHA-256 for each file; `npm run vendor:check`
   fails on any changed byte, and `npm run check-runtime` fails if a site's copy differs).
-- **Official validation script:** not published upstream yet (checked 2026-12-07). When it lands it will be
-  vendored and run as `npm run check:official`, and its output will be pasted here verbatim.
+- **Official Stage 1 check:** `node conformance/check_site.mjs https://blanc-travel.pages.dev/`, run from
+  an agentic-web checkout at `0cd82ff` on 2026-12-18 (no `CONFORMANCE_OTARI_API_KEY`), ended in
+  **`Result: PASS`**. All file checks (S1–S2, M1–M5, L1, N1–N12, F1, R1) and the page checks P1, P2, P3,
+  P5 and P6 passed. P4 was INFO: no action of Blanc's own network is marked irreversible, because the
+  only irreversible step, the claim, runs in the venue's own window. P2 passed through Blanc's
+  publisher-funded route.
 - **Proof in code:** `tests/conformance/mvp-interop.test.mjs` runs the runtime's **own** validator, router
   selection, peer loader, consent gate and budgets against Blanc's real published manifest and network.
   Nothing in it re-implements the spec.
