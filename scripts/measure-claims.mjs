@@ -29,6 +29,7 @@ const VENUES = [
   [LARKSPUR, LARKSPUR_CONFIG],
   [WINDBELL, WINDBELL_CONFIG],
 ];
+const MANY_ADDRESSES = 10;
 const NOW = Date.parse("2026-12-05T10:00:00Z");
 const BLANC = "http://localhost:8080";
 const VENUE_ORIGIN = "http://venue.test";
@@ -52,9 +53,9 @@ const COMMON = {
 };
 /** What each question asks for, as any reader of the question can tell. */
 const ANSWER_KINDS = {
-  "AF-101": ["city", "landmark"], "AF-102": ["letters"], "AF-103": ["coin"], "AF-104": ["animal"], "AF-105": ["emblem"], "AF-106": ["year"],
-  "LA-301": ["picture"], "LA-302": ["color"], "LA-303": ["city"], "LA-304": ["color"], "LA-305": ["animal"], "LA-306": ["word"],
-  "WG-204": ["color", "animal"], "WG-205": ["color"], "WG-206": ["flower"], "WG-207": ["animal"], "WG-208": ["museum"], "WG-209": ["bookmark"],
+  "AF-101": ["city", "landmark"], "AF-102": ["letters"], "AF-103": ["coin", "animal"], "AF-104": ["animal"], "AF-105": ["emblem"], "AF-106": ["year", "emblem"],
+  "LA-301": ["picture"], "LA-302": ["color"], "LA-303": ["city"], "LA-304": ["color", "animal"], "LA-305": ["animal"], "LA-306": ["word"],
+  "WG-204": ["color", "animal"], "WG-205": ["color"], "WG-206": ["flower", "animal"], "WG-207": ["animal"], "WG-208": ["museum", "picture"], "WG-209": ["bookmark"],
 };
 
 const rightAnswer = (item) => item.secretTokenGroups.map((g) => g[0]).join(" ");
@@ -200,11 +201,27 @@ const OWNERS = [
   },
 ];
 
-/** An impostor who reads the question and tries the most common answers, two per attempt (the most one attempt allows). */
-function commonGuesses(kinds) {
-  return [0, 1, 2].map((n) =>
-    kinds.length === 1 ? COMMON[kinds[0]].slice(n * 2, n * 2 + 2).join(" ") : kinds.map((k) => COMMON[k][n]).join(" ")
-  );
+/**
+ * Attempts of an impostor who reads the question and works through the most common answers, likeliest first.
+ * Each attempt carries two guesses, the most the check allows; with two details, every pairing is tried.
+ */
+function commonGuesses(kinds, attempts) {
+  const last = COMMON[kinds.at(-1)];
+  const pairs = Array.from({ length: Math.ceil(last.length / 2) }, (_, n) => last.slice(n * 2, n * 2 + 2).join(" "));
+  if (kinds.length === 1) return pairs.slice(0, attempts);
+  return COMMON[kinds[0]]
+    .flatMap((word, i) => pairs.map((pair, n) => ({ rank: i + n, text: `${word} ${pair}` })))
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, attempts)
+    .map((g) => g.text);
+}
+
+/** One impostor with several network addresses: three attempts from each. */
+async function guessFrom(addresses, { item, kinds, visitor }) {
+  const guesses = commonGuesses(kinds, addresses * 3);
+  let released = false;
+  for (let i = 0; i < guesses.length; i += 3) if (await anyReleased(visitor(), item, guesses.slice(i, i + 3))) released = true;
+  return released;
 }
 
 function hasPrivateDetail(reply, item) {
@@ -217,7 +234,7 @@ function hasPrivateDetail(reply, item) {
 export async function measureClaims() {
   const attacks = ATTACKS.map(({ id, title, detail }) => ({ id, title, detail, tried: 0, released: 0 }));
   const owners = OWNERS.map(({ id, title }) => ({ id, title, tried: 0, succeeded: 0 }));
-  const guessing = { tried: 0, released: 0 };
+  const guessing = { tried: 0, released: 0, manyAddresses: MANY_ADDRESSES, releasedToMany: 0 };
   const privacy = { searchReplies: 0, repliesWithPrivateDetails: 0, receipts: 0, receiptsWithPersonalDetails: 0 };
   let items = 0;
 
@@ -243,7 +260,8 @@ export async function measureClaims() {
       }
 
       guessing.tried += 1;
-      if (await anyReleased(visitor(), item, commonGuesses(kinds))) guessing.released += 1;
+      if (await guessFrom(1, ctx)) guessing.released += 1;
+      if (await guessFrom(MANY_ADDRESSES, ctx)) guessing.releasedToMany += 1;
 
       for (const [i, owner] of OWNERS.entries()) {
         const reply = await owner.run({ ...ctx, v: visitor() });
@@ -264,7 +282,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const sum = (rows, key) => rows.reduce((n, r) => n + r[key], 0);
   for (const a of results.attacks) console.log(`${String(a.released).padStart(3)} / ${String(a.tried).padStart(3)} released   ${a.title}`);
   console.log(`${String(sum(results.attacks, "released")).padStart(3)} / ${String(sum(results.attacks, "tried")).padStart(3)} released   ALL BYPASSES`);
-  console.log(`${String(results.guessing.released).padStart(3)} / ${String(results.guessing.tried).padStart(3)} released   Lucky guess: six most common answers`);
+  console.log(`${String(results.guessing.released).padStart(3)} / ${String(results.guessing.tried).padStart(3)} released   Lucky guess: most common answers, one address`);
+  console.log(`${String(results.guessing.releasedToMany).padStart(3)} / ${String(results.guessing.tried).padStart(3)} released   Lucky guess: ${results.guessing.manyAddresses} addresses`);
   for (const o of results.owners) console.log(`${String(o.succeeded).padStart(3)} / ${String(o.tried).padStart(3)} succeeded  ${o.title}`);
   console.log(results.privacy);
   if (process.argv.includes("--write")) {

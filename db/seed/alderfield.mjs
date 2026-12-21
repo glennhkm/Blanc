@@ -78,15 +78,18 @@ export const SEED = {
       ],
       "foundDate": "2026-12-02",
       "venueDesk": "Terminal 2 Lost Property Office (Security Lane 2)",
-      "challengePrompt": "What small foreign coin is tucked inside the inner zip pocket?",
+      "challengePrompt": "What foreign coin is tucked inside the inner zip pocket, and what animal is the small charm next to it?",
       "secretTokenGroups": [
         [
           "yen",
           "500",
           "japanese"
+        ],
+        [
+          "fox"
         ]
       ],
-      "internalDescription": "Tan leather bifold wallet with a 500 yen coin inside",
+      "internalDescription": "Tan leather bifold wallet with a 500 yen coin and a small fox charm in the inner zip pocket",
       "staffNotes": "Turned in by TSA demo officer"
     },
     {
@@ -154,13 +157,16 @@ export const SEED = {
       ],
       "foundDate": "2026-11-29",
       "venueDesk": "Terminal 2 Lost Property Office (Security Lane 1)",
-      "challengePrompt": "What four-digit year is engraved on the back of the watch case?",
+      "challengePrompt": "What four-digit year and what small symbol are engraved on the back of the watch case?",
       "secretTokenGroups": [
         [
           "2019"
+        ],
+        [
+          "anchor"
         ]
       ],
-      "internalDescription": "Silver analog watch engraved 2019 on case back",
+      "internalDescription": "Silver analog watch engraved 2019 with a small anchor on case back",
       "staffNotes": "Found in security bin"
     }
   ],

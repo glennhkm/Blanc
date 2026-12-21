@@ -36,13 +36,12 @@ demo, not bugs to hide.
   One attempt is one guess: an answer that lists alternatives is refused like any wrong answer, with the
   same reply, so it never hints that one listed word was right.
 - **Evidence:** `npm run measure:claims` (published at `/proof/`, repeated by
-  `tests/security/claim-proof.test.mjs`): 0 of 220 scripted bypasses released an item, 90 of 90 owners got
+  `tests/security/claim-proof.test.mjs`): 0 of 230 scripted bypasses released an item, 90 of 90 owners got
   a receipt. `tests/server/vault-service.test.mjs` (lockout, persistence, double claim);
   `tests/server/staff-api.test.mjs` (desk lockout and Unlock); `tests/venues/venues-integration.test.mjs`.
-- **Residual:** A question with one everyday answer can be guessed. Trying the six most common answers
-  released 5 of 18 sample items (a coin, a year, a color, a flower, a museum). The staff form asks for two
-  details; a real venue should require them. Attempts count per network address, so someone with many
-  addresses gets more tries.
+- **Residual:** A question with one everyday answer can be guessed. Attempts count per network
+  address: trying the most common answers released 0 of 18 sample items from one address, but 11 of 18 from
+  ten. The staff form asks for two details; a real venue should require them and check ID at pickup.
 - **Residual:** Visitors behind one shared address (an office, a carrier NAT) share a counter.
 
 ### 1a. Locking an item so its owner cannot claim it (lockout DoS)

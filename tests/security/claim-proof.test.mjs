@@ -30,7 +30,9 @@ test("no search reply carries a sealed answer or a staff note", () => {
 
 test("lucky guesses are measured and published next to the bypasses", () => {
   assert.equal(results.guessing.tried, 18);
-  assert.equal(typeof results.guessing.released, "number");
+  assert.equal(results.guessing.released, 0, "three attempts from one address do not guess any sample item");
+  // Attempts count per address, so many addresses still guess weak questions. Publish that, do not hide it.
+  assert.ok(results.guessing.releasedToMany > 0);
 });
 
 test("the published results.json matches a fresh run", async () => {
@@ -42,5 +44,6 @@ test("the page renders from results.json and names the limits", async () => {
   const html = await readFile(path.join(dir, "index.html"), "utf8");
   assert.match(html, /npm run measure:claims/);
   assert.match(html, /id="guess-count"/);
+  assert.match(html, /id="guess-many"/);
   assert.match(await readFile(path.join(dir, "proof.js"), "utf8"), /fetch\("\.\/results\.json"/);
 });

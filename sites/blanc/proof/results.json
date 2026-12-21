@@ -21,7 +21,7 @@
       "id": "half-answer",
       "title": "Knows only half of a two-part answer",
       "detail": "On questions with two details, gives one of them, three times.",
-      "tried": 4,
+      "tried": 14,
       "released": 0
     },
     {
@@ -62,7 +62,9 @@
   ],
   "guessing": {
     "tried": 18,
-    "released": 5
+    "released": 0,
+    "manyAddresses": 10,
+    "releasedToMany": 11
   },
   "owners": [
     {

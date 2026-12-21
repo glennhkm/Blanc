@@ -29,7 +29,8 @@ try {
   stat("attack-count", sum(attacks, "released"), sum(attacks, "tried"));
   stat("owner-count", sum(owners, "succeeded"), sum(owners, "tried"));
   stat("guess-count", guessing.released, guessing.tried);
-  $("guess-text").textContent = `worked on ${guessing.released} of ${guessing.tried} items`;
+  $("guess-text").textContent = `it got ${guessing.released} of ${guessing.tried} items`;
+  $("guess-many").textContent = `${guessing.manyAddresses} addresses it got ${guessing.releasedToMany} of ${guessing.tried}`;
   $("attack-rows").append(...attacks.map((a) => row(a.title, a.detail, a.released, a.tried)));
   $("owner-rows").append(...owners.map((o) => row(o.title, "", o.succeeded, o.tried)));
   $("privacy-rows").append(

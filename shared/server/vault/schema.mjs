@@ -1,9 +1,11 @@
 // The venue vault schema, created by the worker on first use (no manual migration step).
-// ensureVault is idempotent: tables use IF NOT EXISTS, the seed runs once (meta.seed_version),
+// ensureVault is idempotent: tables use IF NOT EXISTS, the seed runs once (meta.seed_version;
+// a newer SEED_VERSION only refreshes the sample questions),
 // and the visitor salt is generated once. Within one isolate it runs once per db object.
 
 export const SCHEMA_VERSION = 1;
-export const SEED_VERSION = 1;
+// Raise this when a sample item's question or answer changes: existing vaults then take the new text.
+export const SEED_VERSION = 2;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -106,6 +108,17 @@ function seedStatements(seed, photos, now) {
   return statements;
 }
 
+/** Brings the sample items' questions up to date. Titles, notes, photos, claims and staff items stay untouched. */
+function seedUpgradeStatements(seed) {
+  return [
+    ...(seed.items || []).map((item) => ({
+      sql: "UPDATE items SET challenge_prompt = ?, secret_groups = ?, internal_description = ? WHERE candidate_id = ? AND is_seed = 1",
+      params: [item.challengePrompt, JSON.stringify(item.secretTokenGroups || []), item.internalDescription || "", item.candidateId],
+    })),
+    { sql: "UPDATE meta SET value = ? WHERE key = 'seed_version'", params: [String(SEED_VERSION)] },
+  ];
+}
+
 /**
  * @param {{ all, first, run, batch, exec }} db
  * @param {{ seed: object, photos?: Map<string, Uint8Array>, now?: () => number }} options
@@ -121,6 +134,7 @@ export async function ensureVault(db, { seed, photos, now = Date.now } = {}) {
   ]);
   const seeded = await db.first("SELECT value FROM meta WHERE key = 'seed_version'");
   if (!seeded && seed) await db.batch(seedStatements(seed, photos, at));
+  else if (seeded && seed && Number(seeded.value) < SEED_VERSION) await db.batch(seedUpgradeStatements(seed));
   ready.add(db);
 }
 

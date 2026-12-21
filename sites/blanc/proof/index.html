@@ -34,7 +34,7 @@
         <dl class="proof-stats">
           <div><dt>Fake claims that got through a bypass</dt><dd id="attack-count">–</dd></div>
           <div><dt>Rightful owners who got their receipt</dt><dd id="owner-count">–</dd></div>
-          <div><dt>Items released to a lucky guess</dt><dd id="guess-count">–</dd></div>
+          <div><dt>Items released to a lucky guess, one address</dt><dd id="guess-count">–</dd></div>
         </dl>
         <p id="proof-error" class="check-error" role="alert" hidden></p>
       </section>
@@ -50,10 +50,11 @@
       <section class="join-section" aria-labelledby="guess-title">
         <h2 id="guess-title">What a lucky guess can still do</h2>
         <p class="join-note">
-          This impostor reads the question and tries the six most common answers of that kind, two per attempt, the most
-          three attempts allow. It <span id="guess-text">sometimes works</span>. Questions with one everyday answer, such
-          as a color or a year, are the weak ones. The staff form asks desks to use two details, and a real
-          venue should also check ID at pickup.
+          This impostor reads the question and tries the most common answers of that kind, two per attempt. From one
+          network address, <span id="guess-text">three attempts are rarely enough</span>. With
+          <span id="guess-many">more addresses</span>, because attempts are counted per address. Our first run released 5
+          items from one address, so those questions now ask for two details. One everyday answer, such as an animal or a
+          color, stays the weak spot: a real venue should always ask for two and check ID at pickup.
         </p>
       </section>
 
@@ -78,8 +79,7 @@
         <p class="join-note">
           From the <a href="https://github.com/glennhkm/Blanc" rel="noopener">source code</a>, with Node.js 22 or newer:
           <code>npm run measure:claims</code>. The test suite repeats the run and fails if these numbers no longer match.
-          It runs on a local copy of the vault server, not against the live sites. The items are fictional, and attempts
-          are counted per network address, so someone with many addresses gets more tries.
+          It runs on a local copy of the vault server, not against the live sites. The items are fictional.
         </p>
       </section>
     </main>

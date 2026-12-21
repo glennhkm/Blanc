@@ -99,14 +99,18 @@ export const SEED = {
       ],
       "foundDate": "2026-12-02",
       "venueDesk": "Larkspur Air Baggage Services Counter (Flight LK-112)",
-      "challengePrompt": "What color thread is used to sew on the bottom spare button?",
+      "challengePrompt": "What color thread holds the bottom spare button, and what animal is on the small patch inside the collar?",
       "secretTokenGroups": [
         [
           "red",
           "crimson"
+        ],
+        [
+          "horse",
+          "pony"
         ]
       ],
-      "internalDescription": "Beige knit cardigan with red thread on bottom spare button",
+      "internalDescription": "Beige knit cardigan with red thread on bottom spare button and a horse patch inside the collar",
       "staffNotes": "Overhead bin row 19"
     },
     {

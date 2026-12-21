@@ -80,7 +80,7 @@ A traveler tells Blanc what they lost, by voice or by text. Blanc's agent turns 
   - each venue's vault is a Cloudflare Pages worker backed by that venue's own D1 database;
   - each site has a small publisher-funded AI route on its own origin.
 - **Stack.** Plain HTML, CSS and JavaScript with **zero npm dependencies**; Cloudflare Pages, Pages Functions workers and D1; Web Speech API for voice; Web Crypto for SHA-256.
-- **Testing.** 585 `node:test` tests, including conformance tests that run the runtime's own validator, peer loader, consent gate and budgets against Blanc's published manifest. Every push to `main` runs the full gate, deploys the four sites and checks them live.
+- **Testing.** 586 `node:test` tests, including conformance tests that run the runtime's own validator, peer loader, consent gate and budgets against Blanc's published manifest. Every push to `main` runs the full gate, deploys the four sites and checks them live.
 - **Official Stage 1 check: PASS.** `conformance/check_site.mjs` on https://blanc-travel.pages.dev passes every file check and the page checks P1, P2, P3, P5 and P6. P4 is reported as INFO, because the only irreversible step (the claim) runs in the venue's own window, outside Blanc's network.
 
 ## Security and prompt-injection resistance
@@ -97,9 +97,10 @@ Security shaped the design from the first line. Full threat model: [`docs/THREAT
 - **Closed peer policy.** Blanc contacts only the four origins in `allowed_peers`; any other origin is refused before a request is made. Writes accept only Blanc's exact origin, never `*`.
 - **Private context, deny by default.** Private notes travel only as `sly_data`. No agent forwards them, and traces redact them.
 - **Measured, not just claimed.** We ran scripted impostors and scripted owners against all 18 sample items, through the same server code the venues run. Results: https://blanc-travel.pages.dev/proof/ (repeat with `npm run measure:claims`).
-  - Bypasses that released an item: **0 of 220** (word lists, parallel guesses, returning after a lockout, posting from another site, malformed input and more).
+  - Bypasses that released an item: **0 of 230** (word lists, parallel guesses, returning after a lockout, posting from another site, malformed input and more).
   - Rightful owners who got their receipt: **90 of 90**.
-  - Known limit: trying the six most common answers released **5 of 18** items whose question has one everyday answer, such as a color or a year. Two-detail questions are the remedy, and the staff form now asks for them.
+  - Lucky guesses: trying the most common answers released **0 of 18** items from one network address. Our first run released 5, so those questions now ask for two details.
+  - Known limit: attempts are counted per address, and the same guesser with ten addresses still got **11 of 18**. A real venue should always ask for two details and check ID at pickup.
 - **Lockout that resists abuse.**
   - Three wrong answers lock the item for that visitor, counted on the venue's server, so a reload or a new window does not reset it.
   - Attempts are counted atomically, so parallel guesses cannot get past three.

@@ -94,3 +94,40 @@ test("seed matches the old public config", () => {
     }
   }
 });
+
+test("a vault seeded by an older version gets the new questions and keeps everything staff changed", async () => {
+  const raw = new DatabaseSync(":memory:");
+  const db = createSqliteDb(raw);
+  await ensureVault(db, { seed: WINDBELL });
+  // Rewind to version 1: old question on one sample item, plus staff edits, an own item, a claim and a lockout.
+  await db.batch([
+    { sql: "UPDATE meta SET value = '1' WHERE key = 'seed_version'", params: [] },
+    {
+      sql: `UPDATE items SET challenge_prompt = 'Old question?', secret_groups = '[["old"]]', internal_description = 'Old',
+              title = 'Renamed by staff', staff_notes = 'Moved to shelf 4', photo_id = 'p-live' WHERE candidate_id = 'WG-208'`,
+      params: [],
+    },
+    {
+      sql: `INSERT INTO items (candidate_id, category, colors, keywords, found_date, venue_desk, challenge_prompt, secret_groups, status, created_at, created_by, is_seed)
+              VALUES ('WG-310', 'umbrella', '["yellow"]', '[]', '2026-12-04', 'Lobby', 'What is on the strap?', '[["kiwi"]]', 'stored', 1, 'demo', 0)`,
+      params: [],
+    },
+    { sql: "INSERT INTO claim_attempts (candidate_id, visitor_key, attempts, locked, last_attempt_at) VALUES ('WG-310', 'item', 3, 1, 1)", params: [] },
+  ]);
+  const all = async () => Object.fromEntries((await createSqliteDb(raw).all("SELECT * FROM items")).map((r) => [r.candidate_id, { ...r }]));
+  const [before, beforeCounts] = [await all(), await counts(db)];
+
+  await ensureVault(createSqliteDb(raw), { seed: WINDBELL }); // a new isolate after the deploy
+
+  const after = await all();
+  const wg208 = WINDBELL.items.find((i) => i.candidateId === "WG-208");
+  assert.deepEqual(after["WG-208"], {
+    ...before["WG-208"],
+    challenge_prompt: wg208.challengePrompt,
+    secret_groups: JSON.stringify(wg208.secretTokenGroups),
+    internal_description: wg208.internalDescription,
+  });
+  for (const id of Object.keys(before)) if (id !== "WG-208") assert.deepEqual(after[id], before[id], id);
+  assert.deepEqual(await counts(db), beforeCounts);
+  assert.equal((await db.first("SELECT value FROM meta WHERE key = 'seed_version'")).value, "2");
+});

@@ -77,14 +77,18 @@ export const SEED = {
       ],
       "foundDate": "2026-12-01",
       "venueDesk": "Lobby Concierge & Guest Relations Desk",
-      "challengePrompt": "What flower pattern is printed along the scarf border?",
+      "challengePrompt": "What flower is printed along the scarf border, and what animal is stitched in one corner?",
       "secretTokenGroups": [
         [
           "lotus",
           "lily"
+        ],
+        [
+          "bird",
+          "swallow"
         ]
       ],
-      "internalDescription": "Emerald silk scarf with gold lotus border",
+      "internalDescription": "Emerald silk scarf with gold lotus border and a small bird stitched in one corner",
       "staffNotes": "Terrace dining room chair"
     },
     {
@@ -126,14 +130,18 @@ export const SEED = {
       ],
       "foundDate": "2026-12-01",
       "venueDesk": "Lobby Concierge & Guest Relations Desk",
-      "challengePrompt": "What museum membership card is tucked in the center slot?",
+      "challengePrompt": "What museum membership card is tucked in the center slot, and what shape is on the sticker on its back?",
       "secretTokenGroups": [
         [
           "tate",
           "modern"
+        ],
+        [
+          "moon",
+          "crescent"
         ]
       ],
-      "internalDescription": "Slim black leather cardholder with Tate Modern card",
+      "internalDescription": "Slim black leather cardholder with Tate Modern card that has a moon sticker on its back",
       "staffNotes": "Airport shuttle van seat 3"
     },
     {
