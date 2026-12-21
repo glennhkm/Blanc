@@ -66,15 +66,10 @@ A traveler tells Blanc what they lost, by voice or by text. Blanc's agent turns 
 ## How we built it
 
 - **Official runtime, unmodified.** Every site runs the official Open Agentic Web runtime, byte-identical to upstream (commit `59efd72`). A SHA-256 for every vendored file is pinned in `UPSTREAM.json`, and CI fails on any changed byte.
-- **Five agent networks on four origins.**
-
-  | Network | Site | Role |
-  | --- | --- | --- |
-  | `blanc_investigator` + `baggage_rights` | Blanc hub | Two-agent network: the traveler's investigator and its rights agent |
-  | `blanc_route_check` | Blanc hub, at `/route/` | Second agent site that venues can call |
-  | `alderfield_vault`, `larkspur_vault`, `windbell_vault` | One per venue | Each venue's desk assistant |
-
-  All are written in HOCON and compiled with the official `build_network.mjs`.
+- **Five agent networks on four origins**, all written in HOCON and compiled with the official `build_network.mjs`.
+  - `blanc_investigator` + `baggage_rights` (Blanc hub): a two-agent network, the traveler's investigator and its rights agent.
+  - `blanc_route_check` (Blanc hub, at `/route/`): a second agent site that venues can call.
+  - `alderfield_vault`, `larkspur_vault`, `windbell_vault` (one per venue): each venue's desk assistant.
 - **Grounded site actions.**
   - Blanc: `search_venues`, `get_investigation_state`, `verify_receipt_hash`, `get_protocol_directory`.
   - Venues share `search_lost_items` and `get_venue_info` through the runtime's `nsdeploy-actions-v1` action bridge.
