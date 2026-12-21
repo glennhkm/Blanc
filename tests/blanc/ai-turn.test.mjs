@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   AiBackoff,
+  DEMO_LIMIT_NOTICES,
   SEARCH_TOOL,
   consumeTurnStream,
   decideFallback,
@@ -40,7 +41,7 @@ test("consumeTurnStream streams only user-visible deltas", async () => {
     { onDelta: (t) => deltas.push(t) },
   );
   assert.deepEqual(deltas, ["Hel", "lo"]);
-  assert.deepEqual(out, { ok: true, text: "Hello there", searchStarted: false, error: "" });
+  assert.deepEqual(out, { ok: true, limited: false, text: "Hello there", searchStarted: false, error: "" });
 });
 
 test("consumeTurnStream falls back to joined deltas when the result has no text", async () => {
@@ -131,4 +132,14 @@ test("consumeTurnStream cleans the final text the same way", async () => {
     events([{ type: "turn.completed", result: { text: '{"Name":"b","Mode":"Fulfill","Response":"Ready"}' } }]),
   );
   assert.equal(out.text, "Ready");
+});
+
+test("a demo limit notice is not an AI answer, so the canvas still searches", async () => {
+  for (const notice of DEMO_LIMIT_NOTICES) {
+    const out = await consumeTurnStream(events([{ type: "turn.completed", result: { text: notice } }]));
+    assert.equal(out.ok, false);
+    assert.equal(out.limited, true);
+    assert.equal(out.text, notice);
+    assert.equal(out.searchStarted, false);
+  }
 });

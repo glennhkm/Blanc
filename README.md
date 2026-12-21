@@ -202,7 +202,9 @@ photos) and refuses to finish if any seed secret would be served as a file.
 - **Voice input** needs a browser with speech recognition (Chrome, Edge, Safari). Firefox has
   none, so typing is the fallback.
 - **FlightRights Desk is another team's site** and can be offline; Blanc checks first and says so.
-- **The demo AI is rate-limited.** When it is busy, Blanc falls back to the deterministic search.
+- **The demo AI is rate-limited.** When it is busy or its free allowance is spent, Blanc says so and
+  falls back to the deterministic search. A spent allowance is an ordinary 200 chat reply asking for
+  the visitor's own provider, not an error.
 
 ## Upstream runtime
 

@@ -4,7 +4,7 @@ This page maps the spec ([`docs/worldwide_agentic_web_mvp_spec.md`](https://gith
 in cognizant-ai-labs/agentic-web) to how Blanc meets it, the evidence, and how to check it yourself in under a minute.
 
 - **Runtime:** every site runs the official runtime **unmodified**, vendored from upstream commit
-  `0cd82ff` (`vendor/agentify-website/UPSTREAM.json` holds a SHA-256 for each file; `npm run vendor:check`
+  `59efd72` (`vendor/agentify-website/UPSTREAM.json` holds a SHA-256 for each file; `npm run vendor:check`
   fails on any changed byte, and `npm run check-runtime` fails if a site's copy differs).
 - **Official Stage 1 check:** `node conformance/check_site.mjs https://blanc-travel.pages.dev/`, run from
   an agentic-web checkout at `0cd82ff` on 2026-12-18 (no `CONFORMANCE_OTARI_API_KEY`), ended in

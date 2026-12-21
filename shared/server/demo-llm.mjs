@@ -29,7 +29,8 @@ export const TEXT = Object.freeze({
   tooLong: `This conversation is too long for the demo. Start a new search. ${CONNECT_HINT}`,
   badRequest: "The demo AI could not read this request.",
   busy: `The demo AI is busy. Wait a minute and try again. ${CONNECT_HINT}`,
-  usedUp: "The demo's free allowance is used up for now. Connect your own provider in AI settings.",
+  limited: "You have reached the demo AI's free limit. Try again in a few minutes, or connect your own provider in AI settings.",
+  usedUp: "The demo AI's free allowance is used up for now. To keep chatting, connect your own provider in AI settings.",
   failed: `The demo AI could not answer right now. Try again. ${CONNECT_HINT}`,
 });
 
@@ -100,8 +101,40 @@ function upstreamBody(input) {
   return body;
 }
 
+/**
+ * The allowance is spent: an ordinary 200 chat reply, in the same stream format, that asks for
+ * the visitor's own provider. An error status would make the router look down. It names no
+ * model, because none wrote it.
+ */
+function limitNotice(text) {
+  const chunk = (delta, finish_reason) => `data: ${JSON.stringify({
+    id: "blanc-demo-limit",
+    object: "chat.completion.chunk",
+    choices: [{ index: 0, delta, finish_reason }],
+  })}\n\n`;
+  return sse(chunk({ role: "assistant", content: text }, null) + chunk({}, "stop") + "data: [DONE]\n\n");
+}
+
+function sse(body) {
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
+/** OpenRouter reports a spent key limit as 402 or 403; a 403 can also be a real refusal. */
+async function allowanceSpent(upstream) {
+  if (upstream.status === 402) return true;
+  if (upstream.status !== 403) return false;
+  const body = await upstream.text().catch(() => "");
+  return /openrouter_key_limit|(?:budget|key) limit exceeded/i.test(body);
+}
+
 function upstreamFailure(status) {
-  if (status === 402) return plain(503, TEXT.usedUp);
   if (status === 429) return plain(429, TEXT.busy, { "Retry-After": "60" });
   return plain(502, TEXT.failed);
 }
@@ -133,7 +166,7 @@ export function createDemoLlm({ apiKey = "", fetchImpl = fetch, limiter = new Ra
     }
 
     const visitor = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Blanc-Client-IP") || "local";
-    if (!limiter.allow(visitor)) return plain(429, TEXT.busy, { "Retry-After": "60" });
+    if (!limiter.allow(visitor)) return limitNotice(TEXT.limited);
 
     let upstream;
     try {
@@ -152,18 +185,12 @@ export function createDemoLlm({ apiKey = "", fetchImpl = fetch, limiter = new Ra
       return plain(502, TEXT.failed);
     }
     if (!upstream.ok || !upstream.body) {
-      // Drain without reading it into the reply: provider errors can echo request details.
+      if (await allowanceSpent(upstream)) return limitNotice(TEXT.usedUp);
+      // Never copy the body into the reply: provider errors can echo request details.
       await upstream.body?.cancel().catch(() => {});
       return upstreamFailure(upstream.status);
     }
-    return new Response(upstream.body, {
-      status: 200,
-      headers: {
-        "Content-Type": "text/event-stream; charset=utf-8",
-        "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    return sse(upstream.body);
   }
 
   function status() {

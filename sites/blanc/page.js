@@ -49,6 +49,8 @@ const LINES = Object.freeze({
   thinking: "Thinking…",
   busyComposer: "Blanc is thinking…",
   busyQuick: "AI is busy, using quick search.",
+  limitQuick: "Using quick search instead.",
+  limitAsk: "Quick search still works. Describe what you lost, for example \"gray canvas backpack\".",
   busyNone: "AI is busy right now.",
   busyAsk: "AI is busy right now. Describe what you lost, for example \"gray canvas backpack\".",
   connect: "Connect a provider in AI settings to talk with Blanc's AI.",
@@ -953,16 +955,22 @@ export function initBlancPage() {
       return;
     }
 
-    aiBackoff.fail();
-    if (IS_LOCAL_DEV) console.debug("[blanc] AI turn failed:", outcome.error);
+    if (outcome.limited) {
+      // The demo's allowance is spent. Not a fault, so it does not count towards the backoff:
+      // connecting a provider must bring the AI straight back.
+      appendMessage("bot", outcome.text);
+    } else {
+      aiBackoff.fail();
+      if (IS_LOCAL_DEV) console.debug("[blanc] AI turn failed:", outcome.error);
+    }
     const next = decideFallback({ searchStarted: outcome.searchStarted, parsed: parseVoiceReport(text) });
     if (next === "quick-search") {
-      appendNote(LINES.busyQuick);
+      appendNote(outcome.limited ? LINES.limitQuick : LINES.busyQuick);
       // Not awaited: the quick search's consent card must not hold the composer.
       void runSeamlessInvestigation(text);
     } else if (next === "ask-again") {
-      appendNote(LINES.busyAsk);
-    } else {
+      appendNote(outcome.limited ? LINES.limitAsk : LINES.busyAsk);
+    } else if (!outcome.limited) {
       appendNote(LINES.busyNone);
     }
   }

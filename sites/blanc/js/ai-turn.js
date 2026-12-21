@@ -6,6 +6,15 @@
 
 export const SEARCH_TOOL = "website_search_venues";
 
+/**
+ * What the demo route (server/demo-llm.mjs, TEXT.limited and TEXT.usedUp) answers, as an
+ * ordinary chat reply, when its free allowance is spent. A test keeps both copies equal.
+ */
+export const DEMO_LIMIT_NOTICES = Object.freeze([
+  "You have reached the demo AI's free limit. Try again in a few minutes, or connect your own provider in AI settings.",
+  "The demo AI's free allowance is used up for now. To keep chatting, connect your own provider in AI settings.",
+]);
+
 /** Reduce model Markdown to readable plain text. Line based; never parses HTML. */
 export function toPlainText(markdown) {
   const lines = String(markdown ?? "").replace(/\r\n?/g, "\n").split("\n");
@@ -74,8 +83,9 @@ function unwrapEnvelope(text) {
 }
 
 /**
- * Read a runtime turn stream. Never throws.
- * @returns {Promise<{ ok: boolean, text: string, searchStarted: boolean, error: string }>}
+ * Read a runtime turn stream. Never throws. A demo limit notice is not an AI answer: `ok` is
+ * false and `limited` is true, so the canvas shows it and still runs its own search.
+ * @returns {Promise<{ ok: boolean, limited: boolean, text: string, searchStarted: boolean, error: string }>}
  */
 export async function consumeTurnStream(stream, { onDelta, onToolStarted, onToolEnded } = {}) {
   let joined = "";
@@ -106,9 +116,10 @@ export async function consumeTurnStream(stream, { onDelta, onToolStarted, onTool
   }
   if (completed && !error) {
     const text = visibleReply(typeof completed.text === "string" && completed.text.trim() ? completed.text : joined);
-    return { ok: true, text, searchStarted, error: "" };
+    const limited = DEMO_LIMIT_NOTICES.includes(text);
+    return { ok: !limited, limited, text, searchStarted, error: "" };
   }
-  return { ok: false, text: visibleReply(joined), searchStarted, error: error || "The AI turn ended early." };
+  return { ok: false, limited: false, text: visibleReply(joined), searchStarted, error: error || "The AI turn ended early." };
 }
 
 /** What the canvas does after a failed turn. */

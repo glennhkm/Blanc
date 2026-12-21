@@ -4,9 +4,12 @@ import {
   DEMO_MODEL,
   DEMO_PATH,
   RateLimiter,
+  TEXT,
   createDemoLlm,
   isDemoPath,
 } from "../../shared/server/demo-llm.mjs";
+import { DEMO_LIMIT_NOTICES } from "../../sites/blanc/js/ai-turn.js";
+import { LlmClient } from "../../sites/blanc/runtime/llm.js";
 
 const SITE = "https://blanc.example";
 const KEY = "test-openrouter-key";
@@ -41,6 +44,25 @@ function fakeUpstream({ status = 200, body = "data: {\"model\":\"anthropic/claud
     return new Response(body, { status, headers: { "Content-Type": status === 200 ? "text/event-stream" : "application/json" } });
   };
   return { calls, fetchImpl };
+}
+
+/** Read a reply the way the page does: with the official runtime's own stream parser. */
+async function readLikeThePage(res) {
+  const deltas = [];
+  const reply = await LlmClient.prototype._readSse.call({ trace: null }, res, (d) => deltas.push(d), null, undefined);
+  return { ...reply, deltas };
+}
+
+async function assertLimitNotice(res, text) {
+  assert.equal(res.status, 200, "an ordinary reply, so the router never looks down");
+  assert.match(res.headers.get("Content-Type"), /^text\/event-stream/);
+  assert.equal(res.headers.get("Cache-Control"), "no-store");
+  const reply = await readLikeThePage(res);
+  assert.equal(reply.content, text);
+  assert.deepEqual(reply.deltas, [text]);
+  assert.equal(reply.finishReason, "stop");
+  assert.deepEqual(reply.toolCalls, []);
+  assert.equal(reply.model, null, "no model wrote this, so none is named");
 }
 
 test("recognizes only paths under the demo route", () => {
@@ -127,30 +149,53 @@ test("rejects malformed, oversized and wrong-method requests before spending any
   assert.equal(calls.length, 0);
 });
 
-test("rate-limits each visitor and maps provider limits to plain words", async () => {
+test("a visitor over the limit gets a chat reply asking for their own key", async () => {
   let t = 0;
   const limiter = new RateLimiter({ perVisitor: 2, total: 100, windowMs: 60_000, now: () => t });
-  const { fetchImpl } = fakeUpstream();
+  const { calls, fetchImpl } = fakeUpstream();
   const demo = createDemoLlm({ apiKey: KEY, fetchImpl, limiter });
-  assert.equal((await demo.handle(chatRequest(validBody()))).status, 200);
-  assert.equal((await demo.handle(chatRequest(validBody()))).status, 200);
-  const limited = await demo.handle(chatRequest(validBody()));
-  assert.equal(limited.status, 429);
-  assert.match(await limited.text(), /busy|wait/i);
-  assert.equal((await demo.handle(chatRequest(validBody(), { ip: "198.51.100.2" }))).status, 200, "other visitors still work");
+  await demo.handle(chatRequest(validBody()));
+  await demo.handle(chatRequest(validBody()));
+  await assertLimitNotice(await demo.handle(chatRequest(validBody())), TEXT.limited);
+  assert.equal(calls.length, 2, "the notice costs nothing");
+  assert.match(TEXT.limited, /connect your own provider/i);
+  await demo.handle(chatRequest(validBody(), { ip: "198.51.100.2" }));
+  assert.equal(calls.length, 3, "other visitors still work");
   t = 61_000;
-  assert.equal((await demo.handle(chatRequest(validBody()))).status, 200, "the window resets");
-
-  const spent = createDemoLlm({ apiKey: KEY, fetchImpl: fakeUpstream({ status: 402, body: "{}" }).fetchImpl });
-  const res = await spent.handle(chatRequest(validBody()));
-  assert.equal(res.status, 503);
-  assert.match(await res.text(), /used up/i);
+  await demo.handle(chatRequest(validBody()));
+  assert.equal(calls.length, 4, "the window resets");
 });
 
 test("a global cap protects the key even across many visitors", async () => {
   const limiter = new RateLimiter({ perVisitor: 100, total: 2, windowMs: 60_000, now: () => 0 });
-  const demo = createDemoLlm({ apiKey: KEY, fetchImpl: fakeUpstream().fetchImpl, limiter });
-  assert.equal((await demo.handle(chatRequest(validBody(), { ip: "1.1.1.1" }))).status, 200);
-  assert.equal((await demo.handle(chatRequest(validBody(), { ip: "2.2.2.2" }))).status, 200);
-  assert.equal((await demo.handle(chatRequest(validBody(), { ip: "3.3.3.3" }))).status, 429);
+  const { calls, fetchImpl } = fakeUpstream();
+  const demo = createDemoLlm({ apiKey: KEY, fetchImpl, limiter });
+  await demo.handle(chatRequest(validBody(), { ip: "1.1.1.1" }));
+  await demo.handle(chatRequest(validBody(), { ip: "2.2.2.2" }));
+  await assertLimitNotice(await demo.handle(chatRequest(validBody(), { ip: "3.3.3.3" })), TEXT.limited);
+  assert.equal(calls.length, 2);
+});
+
+test("a spent allowance is a chat reply, whichever way OpenRouter reports it", async () => {
+  const keyLimit = JSON.stringify({
+    error: { code: 403, message: `Budget limit exceeded ${KEY}`, metadata: { limit_source: "openrouter_key_limit" } },
+  });
+  for (const upstream of [{ status: 402, body: "{}" }, { status: 403, body: keyLimit }]) {
+    const demo = createDemoLlm({ apiKey: KEY, fetchImpl: fakeUpstream(upstream).fetchImpl });
+    await assertLimitNotice(await demo.handle(chatRequest(validBody())), TEXT.usedUp);
+  }
+  assert.match(TEXT.usedUp, /connect your own provider/i);
+});
+
+test("real provider faults stay errors", async () => {
+  for (const [status, expected] of [[403, 502], [500, 502], [429, 429]]) {
+    const demo = createDemoLlm({ apiKey: KEY, fetchImpl: fakeUpstream({ status, body: '{"error":{"message":"no"}}' }).fetchImpl });
+    const res = await demo.handle(chatRequest(validBody()));
+    assert.equal(res.status, expected);
+    assert.match(res.headers.get("Content-Type"), /^text\/plain/);
+  }
+});
+
+test("the page knows exactly the notices the server sends", () => {
+  assert.deepEqual([...DEMO_LIMIT_NOTICES].sort(), [TEXT.limited, TEXT.usedUp].sort());
 });

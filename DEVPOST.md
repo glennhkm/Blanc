@@ -63,7 +63,7 @@ A traveler tells Blanc what they lost, by voice or by text. Blanc's agent turns 
 
 ## How we built it
 
-- **Official runtime, unmodified.** Every site runs the official Open Agentic Web runtime, byte-identical to upstream (commit `0cd82ff`). A SHA-256 for every vendored file is pinned in `UPSTREAM.json`, and CI fails on any changed byte.
+- **Official runtime, unmodified.** Every site runs the official Open Agentic Web runtime, byte-identical to upstream (commit `59efd72`). A SHA-256 for every vendored file is pinned in `UPSTREAM.json`, and CI fails on any changed byte.
 - **Five agent networks on four origins.**
 
   | Network | Site | Role |
@@ -102,7 +102,7 @@ Security shaped the design from the first line. Full threat model: [`docs/THREAT
   - The lockout is per visitor, so a stranger cannot lock out the real owner.
 - **Keys handled like credit cards.**
   - Blanc's own AI key is a server secret, never in the page or the repository.
-  - The demo route answers only its own page, pins the model, caps output and rate-limits visitors. A spending limit on the key is the hard cap.
+  - The demo route answers only its own page, pins the model, caps output and rate-limits visitors. A spending limit on the key is the hard cap. When the free allowance runs out, the visitor gets an ordinary chat reply asking them to connect their own provider, and Blanc still searches the venues without AI.
   - A visitor's own key goes straight to the provider they chose, never to Blanc's server and never to a partner.
 - **Staff side.** PBKDF2 password hashes, hashed session tokens in HttpOnly SameSite=Strict cookies, rate-limited sign-in and an audit log for revealed answers.
 - **Honest crypto wording.** The receipt digest proves **integrity**, not who issued it. A production venue would add a server-side signing key; the README explains this.
