@@ -2,6 +2,7 @@ name: Join Blanc's route
 description: Ask Blanc to check your airport, airline or hotel for travelers' lost items.
 title: "Join request: "
 labels: ["venue-request"]
+assignees: ["glennhkm"]
 body:
   - type: markdown
     attributes:

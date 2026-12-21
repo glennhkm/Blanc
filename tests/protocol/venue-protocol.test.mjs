@@ -1,5 +1,6 @@
 // The venue protocol ("Join with two actions") is data in one module. These tests hold that data
 // to the real venue kit, run the published snippet as code, and pin the self-check rules.
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile, rm } from "node:fs/promises";
@@ -187,4 +188,9 @@ test("the last join step points to the Request to join button", () => {
   const last = protocolDocument().joinSteps.at(-1);
   assert.match(last.body, /Request to join/);
   assert.equal(protocolDocument().joinRequest.template, "join-venue.yml");
+});
+
+test("a join request is assigned to the repository owner, so GitHub notifies them", () => {
+  const form = readFileSync(new URL("../../.github/ISSUE_TEMPLATE/join-venue.yml", import.meta.url), "utf8");
+  assert.match(form, /^assignees: \["glennhkm"\]$/m);
 });
