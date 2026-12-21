@@ -155,7 +155,7 @@ function createShell({ root, api, venueConfig, siteBase, session, mountAssistant
   async function resetDemo() {
     const ok = await openConfirmDialog({
       title: "Reset the demo vault?",
-      sentence: "Items logged with the demo account, online claims and lockouts are removed. Sample items stay.",
+      sentence: "Items logged with the demo account, online claims and lockouts are removed. Sample items get their original title, notes and photo back.",
       details: { Venue: venueConfig.venueName },
       okLabel: "Reset",
       cancelLabel: "Cancel",

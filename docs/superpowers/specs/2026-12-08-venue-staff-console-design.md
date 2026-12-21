@@ -238,8 +238,9 @@ third-party inside Blanc). So:
   unlock, hand over and claim at the desk only on sample items and items a demo session logged; on a real
   staff member's item it gets 403, and that item's staff notes are hidden from it.
 - **Reset demo data** deletes what demo sessions created, and the claims, attempts and activity on sample
-  and demo-made items older than the reset. It never rewrites the seed items and never touches a real
-  staff item's claims, attempts or audit trail. The same reset runs automatically after 24 hours.
+  and demo-made items older than the reset. It also puts each sample item's title, notes and picture
+  back and deletes photos uploaded onto sample items (changed 2026-12-21). It never touches a real staff
+  item's claims, attempts or audit trail. The same reset runs automatically after 24 hours.
 - The dashboard says this plainly in a small "Demo vault" notice. The sign-in page says the demo account
   sees masked traveler details.
 

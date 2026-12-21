@@ -134,6 +134,26 @@ function seedUpgradeStatements(seed, photos, at, withoutPhoto) {
 }
 
 /**
+ * What a demo reset runs so the sample items look as shipped: their title, staff notes and picture. A photo uploaded
+ * onto a sample item is deleted. Without the picture's bytes the item keeps the stored one, or has none.
+ */
+export function seedRestoreStatements(seed, photos, at) {
+  const statements = [
+    { sql: "DELETE FROM photos WHERE is_seed = 0 AND id IN (SELECT photo_id FROM items WHERE is_seed = 1)", params: [] },
+  ];
+  for (const item of seed?.items || []) {
+    const bytes = item.photo && photos ? photos.get(item.photo) : null;
+    if (bytes) statements.push(photoInsert(item, bytes, at));
+    statements.push({
+      sql: `UPDATE items SET title = ?, staff_notes = ?, photo_id = (SELECT id FROM photos WHERE id = ?)
+            WHERE candidate_id = ? AND is_seed = 1`,
+      params: [item.title || "", item.staffNotes || "", seedPhotoId(item), item.candidateId],
+    });
+  }
+  return statements;
+}
+
+/**
  * @param {{ all, first, run, batch, exec }} db
  * @param {{ seed: object, photos?: Map<string, Uint8Array>, now?: () => number }} options
  */

@@ -101,8 +101,8 @@ export function createVaultApi({ db, config, seed, photos, now = Date.now, limit
       const url = new URL(request.url);
       try {
         await ensureVault(db, { seed, photos, now });
-        await maybeReset(db, now);
-        const ctx = { request, url, method: request.method, db, config, now, service };
+        await maybeReset(db, { seed, photos, now });
+        const ctx = { request, url, method: request.method, db, config, seed, photos, now, service };
         if (url.pathname.startsWith("/api/public/")) return await publicRoute(ctx);
         if (url.pathname.startsWith("/api/auth/")) return await authRoute(ctx);
         const session = await requireStaff(ctx);

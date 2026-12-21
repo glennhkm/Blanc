@@ -7,7 +7,7 @@
 import { ITEM_CATEGORIES } from "../../protocol/schema.js";
 import { normalizeText } from "../../protocol/vault-engine.js";
 import { json, readJson, refuse, sameOrigin } from "./http.mjs";
-import { readMeta } from "./schema.mjs";
+import { readMeta, seedRestoreStatements } from "./schema.mjs";
 import { toBytes } from "./db.mjs";
 
 const DAY_MS = 86_400_000;
@@ -137,10 +137,12 @@ async function demoMayTouch(db, row) {
 // ---------------------------------------------------------------- reset
 
 /**
- * Deletes what demo sessions created, and online or demo-desk claims on sample and demo-made items. Never touches
- * seed items, staff, sessions, or a real staff item's claims, attempts and audit trail.
+ * Deletes what demo sessions created, and online or demo-desk claims on sample and demo-made items, and puts the
+ * sample items' title, notes and picture back, whoever edited them. Never touches staff, sessions, or a real staff
+ * item with its claims, attempts and audit trail.
+ * @param {{ seed?: object, photos?: Map<string, Uint8Array>, now: () => number }} options
  */
-export async function resetDemo(db, now) {
+export async function resetDemo(db, { seed, photos, now }) {
   const t = now();
   const demoIds = "SELECT id FROM staff WHERE is_demo = 1";
   await db.batch([
@@ -164,6 +166,7 @@ export async function resetDemo(db, now) {
               OR candidate_id IN (${DEMO_SCOPED_ITEMS}) OR candidate_id NOT IN (SELECT candidate_id FROM items))`,
       params: [t],
     },
+    ...seedRestoreStatements(seed, photos, t),
     { sql: "INSERT OR REPLACE INTO meta (key, value) VALUES ('last_reset_at', ?)", params: [String(t)] },
   ]);
 }
@@ -171,13 +174,13 @@ export async function resetDemo(db, now) {
 /** Runs resetDemo when 24 hours have passed; checks at most once a minute per isolate. */
 export function createAutoReset() {
   let lastCheck = -Infinity;
-  return async function maybeReset(db, now) {
-    const t = now();
+  return async function maybeReset(db, options) {
+    const t = options.now();
     if (t - lastCheck < 60_000) return false;
     lastCheck = t;
     const last = Number((await readMeta(db, "last_reset_at")) || 0);
     if (t - last < RESET_EVERY_MS) return false;
-    await resetDemo(db, now);
+    await resetDemo(db, options);
     return true;
   };
 }
@@ -283,7 +286,7 @@ async function nextCandidateId(db, config) {
  * @param {{ staffId: string, displayName: string, isDemo: boolean }} session
  */
 export async function staffRoute(ctx, session) {
-  const { request, url, method, db, config, now, service } = ctx;
+  const { request, url, method, db, config, seed, photos, now, service } = ctx;
   const path = url.pathname;
   const cutoff = retentionCutoff(now(), config?.retentionDays);
 
@@ -595,7 +598,7 @@ export async function staffRoute(ctx, session) {
   if (sub[0] === "demo" && sub[1] === "reset" && sub.length === 2) {
     if (method !== "POST") return refuse(405, "This method is not allowed here.");
     if (!session.isDemo) return refuse(403, "Only the demo account can reset the demo vault.");
-    await resetDemo(db, now);
+    await resetDemo(db, { seed, photos, now });
     return json(200, { ok: true });
   }
 

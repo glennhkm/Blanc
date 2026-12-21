@@ -34,17 +34,17 @@ function withLatency(db, ms) {
   return out;
 }
 
-async function setup({ latencyMs = 0 } = {}) {
+async function setup({ latencyMs = 0, photos } = {}) {
   const raw = new DatabaseSync(":memory:");
   const db = latencyMs ? withLatency(createSqliteDb(raw), latencyMs) : createSqliteDb(raw);
   const clock = { t: T0 };
   const now = () => clock.t;
-  await ensureVault(db, { seed: SEED, now });
+  await ensureVault(db, { seed: SEED, photos, now });
   await db.run(
     "INSERT INTO staff (id, email, display_name, password_hash, is_demo, created_at) VALUES ('s1', 'sari@windbell.example', 'Sari', ?, 0, ?)",
     await hashPassword("correct horse battery", { iterations: 1000 }), T0
   );
-  const api = createVaultApi({ db, config: VENUE_CONFIG, seed: SEED, now });
+  const api = createVaultApi({ db, config: VENUE_CONFIG, seed: SEED, photos, now });
   const call = async (path, { method = "GET", body, cookie, ip = "203.0.113.20", origin = ORIGIN } = {}) => {
     const headers = new Headers({ "X-Blanc-Client-IP": ip });
     if (method !== "GET" && origin) headers.set("Origin", origin);
@@ -254,6 +254,50 @@ test("auto-reset runs once 24h after last_reset_at", async () => {
   assert.equal((await db.first("SELECT COUNT(*) AS n FROM claims WHERE is_seed = 0")).n, 0);
   assert.equal(Number((await db.first("SELECT value FROM meta WHERE key = 'last_reset_at'")).value), clock.t);
   assert.equal((await call("/api/auth/me", { cookie: demo })).status, 401, "8 hours have passed, but sessions are not touched by reset");
+});
+
+/** Every sample item's picture, as the worker gets them. */
+const samplePhotos = () => new Map(SEED.items.map((i) => [i.photo, new Uint8Array(Buffer.from(webp(256), "base64"))]));
+const sampleRows = (db) => db.all("SELECT candidate_id, title, staff_notes, photo_id FROM items WHERE is_seed = 1 ORDER BY candidate_id");
+
+async function editSamples(call, cookie) {
+  const photo = { mime: "image/webp", base64: webp(1024), width: 4, height: 3 };
+  const first = await (await call("/api/staff/items/WG-204/edit", { method: "POST", cookie, body: { title: "Changed", staffNotes: "Changed", photo } })).json();
+  await call("/api/staff/items/WG-205/edit", { method: "POST", cookie, body: { removePhoto: true } });
+  return first.item.photoId;
+}
+
+test("a demo reset gives sample items their own title, notes and picture back", async () => {
+  const { db, call, demo, staff } = await setup({ photos: samplePhotos() });
+  const before = await sampleRows(db);
+  assert.equal(before[0].photo_id, "seed-WG-204");
+  const own = await (await call("/api/staff/items", { method: "POST", cookie: staff, body: { ...newItem, photo: { mime: "image/webp", base64: webp(512), width: 1, height: 1 } } })).json();
+  const uploaded = await editSamples(call, demo);
+  assert.equal((await call(`/media/${uploaded}`, { cookie: demo })).status, 200);
+  assert.equal((await call("/api/staff/demo/reset", { method: "POST", cookie: demo })).status, 200);
+  assert.deepEqual(await sampleRows(db), before);
+  assert.equal((await call(`/media/${uploaded}`, { cookie: demo })).status, 404, "the uploaded photo is deleted");
+  for (const id of ["WG-204", "WG-205"]) assert.equal((await call(`/media/seed-${id}`, { cookie: demo })).status, 200, id);
+  const { n } = await db.first("SELECT COUNT(*) AS n FROM photos");
+  assert.equal(n, SEED.items.length + 1, "the samples plus the real staff member's own photo");
+  assert.ok(own.ok);
+});
+
+test("the daily reset restores sample items too", async () => {
+  const { db, call, clock, demo } = await setup({ photos: samplePhotos() });
+  const before = await sampleRows(db);
+  await editSamples(call, demo);
+  clock.t += 24 * HOUR + 1;
+  await call("/api/public/info");
+  assert.deepEqual(await sampleRows(db), before);
+});
+
+test("a reset without picture files removes an upload and leaves no broken photo", async () => {
+  const { db, call, demo } = await setup();
+  await editSamples(call, demo);
+  await call("/api/staff/demo/reset", { method: "POST", cookie: demo });
+  assert.equal((await sampleRows(db))[0].photo_id, null);
+  assert.equal((await db.first("SELECT COUNT(*) AS n FROM photos")).n, 0);
 });
 
 test("media is private and has the stored mime", async () => {

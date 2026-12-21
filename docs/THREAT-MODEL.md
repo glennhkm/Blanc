@@ -64,8 +64,9 @@ demo, not bugs to hide.
   or desk-claim a real staff member's item, and its reset never touches real items' claims or audit trail.
 - **Evidence:** `tests/server/auth.test.mjs`; `tests/server/staff-api.test.mjs`.
 - **Residual:** The demo account is public by design: anyone can browse the catalog (real items show only
-  their public fields), reveal sample answers or log items. That is why it is fictional, masked, scoped
-  and restocked.
+  their public fields), reveal sample answers, log items, or edit an item's title, notes and photo. That
+  is why it is fictional, masked, scoped and restocked: a reset also restores the sample items and deletes
+  photos uploaded onto them. Until then, everyone using the demo account sees such an upload.
 
 ### 1c. Claimant details on the venue's server
 
