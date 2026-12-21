@@ -110,6 +110,8 @@
           <button id="read-aloud-btn" type="button" class="speech-pill" aria-pressed="true" hidden>Read aloud: On</button>
         </div>
 
+        <div class="stage-links">
+        <button id="tour-start-btn" type="button" class="route-toggle tour-start">Take the tour</button>
         <button
           id="route-toggle"
           type="button"
@@ -124,6 +126,7 @@
             <path d="m6 9 6 6 6-6"/>
           </svg>
         </button>
+        </div>
         <ol id="route-preview" class="route" aria-label="Places Blanc checks" hidden></ol>
       </section>
 
@@ -209,6 +212,16 @@
           <ul id="venues-drawer-list" class="venue-mini-list"></ul>
         </div>
       </div>
+      <section id="tour-bar" class="tour-bar" aria-label="Guided tour" hidden>
+        <div class="tour-head">
+          <p id="tour-step" class="tour-step"></p>
+          <button id="tour-end-btn" type="button" class="link-btn">End tour</button>
+        </div>
+        <div class="tour-body">
+          <p id="tour-text" class="tour-text" aria-live="polite"></p>
+          <div id="tour-actions" class="tour-actions"></div>
+        </div>
+      </section>
       <form id="chat-form" class="composer-form">
         <div id="quick-chips" class="quick-chips" role="group" aria-label="Try an example"></div>
         <button

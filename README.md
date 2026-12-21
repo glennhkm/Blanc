@@ -35,6 +35,9 @@ Each venue site opens on its staff console: the private inventory, and new items
 
 ## Demo scenarios
 
+New here? **Take the tour** on the home page (or open `/#tour`) walks through the backpack example in
+four steps. It runs the real search and the real claim window; only the report is a sample.
+
 | Example | What happens | Answer in the venue window |
 | --- | --- | --- |
 | **Gray canvas backpack** | Only Windbell Grand Hotel has a blind match (WG-204). | `green turtle` |

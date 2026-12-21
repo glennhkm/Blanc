@@ -38,6 +38,7 @@ import { createTurnGate } from "./js/turn-gate.js";
 import { JOIN_SNIPPET } from "./protocol/venue-protocol.js";
 import { routeSummary } from "./js/route-summary.js";
 import { wireTopbarMenu } from "./js/topbar-menu.js";
+import { TOUR, TOUR_STEPS, createTour, tourView } from "./js/guided-tour.js";
 
 const IS_LOCAL_DEV =
   typeof location !== "undefined" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
@@ -95,6 +96,8 @@ export function initBlancPage() {
   // Voice-first both ways: results are read aloud only for reports that came from the mic.
   let reportFromVoice = false;
   let readAloudEnabled = true;
+  // Told what really happened on this page; it only shows the next instruction.
+  const tour = createTour({ render: (phase) => renderTour(phase) });
 
   const page = {
     store,
@@ -155,6 +158,12 @@ export function initBlancPage() {
       voiceStatus: document.getElementById("voice-status"),
       quickChips: document.getElementById("quick-chips"),
       chatStream: document.getElementById("chat-stream"),
+      tourStartBtn: document.getElementById("tour-start-btn"),
+      tourBar: document.getElementById("tour-bar"),
+      tourStep: document.getElementById("tour-step"),
+      tourText: document.getElementById("tour-text"),
+      tourActions: document.getElementById("tour-actions"),
+      tourEndBtn: document.getElementById("tour-end-btn"),
       composerBar: document.getElementById("composer-bar"),
       chatForm: document.getElementById("chat-form"),
       chatInput: document.getElementById("chat-input"),
@@ -362,23 +371,75 @@ export function initBlancPage() {
       btn.title = scenario.title;
       btn.addEventListener("click", () => {
         if (turnGate.busy) return; // Blanc is still answering
-        if (aiPathOpen()) {
-          stopVoiceRecognition();
-          stopSpeaking();
-          const loaded = store.loadScenario(scenario.id);
-          renderXray();
-          if (!loaded.ok) {
-            appendMessage("bot", loaded.reason || "Could not load that demo scenario.");
-            return;
-          }
-          handleUserMessage(scenario.prompt);
-          return;
-        }
-        runScenario(scenario);
+        tour.event("own-report");
+        startScenario(scenario);
       });
       return btn;
     });
     els.quickChips.replaceChildren(...buttons);
+  }
+
+  // An example, sent the way a typed report is: through the AI when it is ready, else the quick search.
+  function startScenario(scenario) {
+    if (!aiPathOpen()) {
+      runScenario(scenario);
+      return;
+    }
+    stopVoiceRecognition();
+    stopSpeaking();
+    const loaded = store.loadScenario(scenario.id);
+    renderXray();
+    if (!loaded.ok) {
+      appendMessage("bot", loaded.reason || "Could not load that demo scenario.");
+      return;
+    }
+    handleUserMessage(scenario.prompt);
+  }
+
+  function renderTour(phase) {
+    const view = tourView(phase);
+    if (!els.tourBar) return;
+    els.tourBar.hidden = !view;
+    els.composerBar?.classList.toggle("tour-active", Boolean(view));
+    document.body.classList.toggle("tour-on", Boolean(view));
+    if (!view) return;
+    els.tourStep.textContent = `Step ${view.step} of ${TOUR_STEPS}`;
+    els.tourText.textContent = view.text;
+    els.tourActions.replaceChildren(
+      ...view.actions.map(({ id, label }) => {
+        // Only an action that moves the tour itself is primary; the rest point at the page's own buttons.
+        const btn = el("button", id.startsWith("send") ? "btn-primary" : "btn-secondary", label);
+        btn.type = "button";
+        btn.addEventListener("click", () => runTourAction(id));
+        return btn;
+      })
+    );
+    document.body.style.setProperty("--tour-height", `${els.tourBar.offsetHeight}px`);
+    // The card this step is about was just drawn: keep it clear of the bar.
+    if (phase !== "report") scrollToBottom();
+  }
+
+  function runTourAction(id) {
+    if (id === "privacy") {
+      if (!xray?.isOpen()) xray?.open();
+      return;
+    }
+    if (id === "staff") {
+      els.personaDialog?.showModal();
+      return;
+    }
+    if (id === "show") {
+      const selector = tour.phase === "consent" ? ".grouped-consent .btn-primary" : `[data-candidate="${TOUR.candidateId}"]`;
+      const target = [...els.chatStream.querySelectorAll(selector)].at(-1);
+      target?.scrollIntoView({ block: "center", behavior: "smooth" });
+      target?.focus({ preventScroll: true });
+      return;
+    }
+    if (turnGate.busy) return; // Blanc is still answering
+    const scenario = DEMO_SCENARIOS.find((s) => s.id === TOUR.scenarioId);
+    tour.event("sent");
+    if (id === "send-quick") runScenario(scenario);
+    else startScenario(scenario);
   }
 
   // 1-click demo: fills Blanc's private vault with the scenario's fictional traveler,
@@ -528,6 +589,7 @@ export function initBlancPage() {
       els.chatStream.append(card);
       scrollToBottom();
       heading.focus();
+      tour.event("consent");
     });
   }
 
@@ -658,6 +720,7 @@ export function initBlancPage() {
     const VERIFY_LABEL = `Answer on ${venue.venueName}'s site`;
     const btn = el("button", "btn-primary", VERIFY_LABEL);
     btn.type = "button";
+    btn.dataset.candidate = cand.candidateId;
     btn.addEventListener("click", () => {
       if (activeClaimControllers.has(claimKey)) return;
       const ctrl = new AbortController();
@@ -668,6 +731,7 @@ export function initBlancPage() {
       // Synchronous call inside click handler so browser never blocks popup.
       const claimRun = runVenueClaimPopup(venue, cand.candidateId, { signal: ctrl.signal });
       logContact(venue, "claim_lost_item", { candidateId: cand.candidateId });
+      tour.event("claim-open");
       claimRun
         .then((res) => {
           if (ctrl.signal.aborted) return;
@@ -680,17 +744,22 @@ export function initBlancPage() {
             btn.textContent = "Confirmed";
             renderVenuesDrawer();
             renderXray();
-            if (saved.ok) appendReceiptCard(saved.receipt);
+            if (saved.ok) {
+              appendReceiptCard(saved.receipt);
+              tour.event("receipt");
+            }
           } else {
             btn.disabled = false;
             btn.textContent = VERIFY_LABEL;
             appendMessage("bot", res?.reason || `Verification at ${venue.venueName} did not complete.`);
+            tour.event("claim-failed");
           }
         })
         .catch(() => {
           if (ctrl.signal.aborted) return;
           btn.disabled = false;
           btn.textContent = VERIFY_LABEL;
+          tour.event("claim-failed");
         })
         .finally(() => {
           if (activeClaimControllers.get(claimKey) === ctrl) {
@@ -842,7 +911,10 @@ export function initBlancPage() {
           "bot",
           `Good news: ${venue.venueName} may have it.`
         );
-        for (const cand of candidates) renderMatchInsideBubble(hitBubble, venue, cand);
+        for (const cand of candidates) {
+          renderMatchInsideBubble(hitBubble, venue, cand);
+          tour.event("matched", { venueId, candidateId: cand.candidateId });
+        }
       }
     };
 
@@ -854,6 +926,7 @@ export function initBlancPage() {
       askConsent: async (venues, preview) => {
         const ids = await askGroupedConsent(venues, preview, preselectedIds, venueHints);
         consentAt = performance.now();
+        tour.event(ids.length > 0 ? "allowed" : "declined");
         return ids;
       },
       search: (venue, searchArgs, { signal }) => {
@@ -866,6 +939,7 @@ export function initBlancPage() {
 
     if (activeAbort === controller) activeAbort = null;
     if (result.cancelled) return result;
+    tour.event("search-ended");
     if (IS_LOCAL_DEV && consentAt) {
       console.debug(`[blanc] consent → all venues answered in ${Math.round(performance.now() - consentAt)} ms`);
     }
@@ -1000,6 +1074,7 @@ export function initBlancPage() {
       if (turnGate.isCurrent(epoch)) {
         turnGate.end(epoch);
         setComposerBusy(false);
+        tour.event("turn-ended");
       }
     }
   }
@@ -1232,6 +1307,7 @@ export function initBlancPage() {
         onSubmit: (transcript) => {
           release();
           setStatus(`"${transcript}"`);
+          tour.event("own-report");
           handleUserMessage(transcript, { fromVoice: true });
         },
         onNoSpeech: () => {
@@ -1327,10 +1403,12 @@ export function initBlancPage() {
       const text = els.chatInput?.value?.trim() || "";
       if (!text) return;
       els.chatInput.value = "";
+      tour.event("own-report");
       handleUserMessage(text);
     });
 
     els.resetChatBtn?.addEventListener("click", () => {
+      tour.event("reset");
       cancelOngoingRun();
       pendingReport = null;
       lastOutbound = null;
@@ -1372,6 +1450,15 @@ export function initBlancPage() {
 
     if (els.protocolSnippet) els.protocolSnippet.textContent = JOIN_SNIPPET;
 
+    els.tourStartBtn?.addEventListener("click", () => {
+      tour.event("start");
+      els.tourActions?.querySelector("button")?.focus();
+    });
+    els.tourEndBtn?.addEventListener("click", () => {
+      tour.event("end");
+      els.chatInput?.focus();
+    });
+
     els.protocolBtn?.addEventListener("click", () => els.protocolDialog?.showModal());
     els.protocolCloseBtn?.addEventListener("click", () => els.protocolDialog?.close());
     els.personaBtn?.addEventListener("click", () => els.personaDialog?.showModal());
@@ -1408,6 +1495,8 @@ export function initBlancPage() {
     wireEvents();
     // Deep link: /#ai opens the AI sheet (handy for demos and for sharing the setup step).
     if (location.hash === "#ai") setSettingsOpen(true);
+    // /#tour opens the tour at its first step. Nothing is sent until the visitor presses the button.
+    if (location.hash === "#tour") tour.event("start");
   };
 
   if (document.readyState === "loading") {

@@ -15,6 +15,8 @@ One lost-item report, checked privately by every airport, airline and hotel on y
 - **No account and no API key needed.** Blanc pays for a small demo model. You can also bring your own OpenAI-compatible key (Otari, OpenAI, Anthropic or any router) from the **AI** button at the top right.
 - **Best on:** Chrome or Edge on a desktop. It also works on a phone. Voice needs a browser with speech recognition; typing always works.
 
+**Guided tour.** Tap **Take the tour**, or open https://blanc-travel.pages.dev/#tour. Four steps walk you through the path below. It uses the real search and the real claim window, and moves on only when each step has really happened.
+
 **The 60-second path**
 
 1. Open https://blanc-travel.pages.dev and tap the **Gray canvas backpack** example.
@@ -80,7 +82,7 @@ A traveler tells Blanc what they lost, by voice or by text. Blanc's agent turns 
   - each venue's vault is a Cloudflare Pages worker backed by that venue's own D1 database;
   - each site has a small publisher-funded AI route on its own origin.
 - **Stack.** Plain HTML, CSS and JavaScript with **zero npm dependencies**; Cloudflare Pages, Pages Functions workers and D1; Web Speech API for voice; Web Crypto for SHA-256.
-- **Testing.** 586 `node:test` tests, including conformance tests that run the runtime's own validator, peer loader, consent gate and budgets against Blanc's published manifest. Every push to `main` runs the full gate, deploys the four sites and checks them live.
+- **Testing.** 594 `node:test` tests, including conformance tests that run the runtime's own validator, peer loader, consent gate and budgets against Blanc's published manifest. Every push to `main` runs the full gate, deploys the four sites and checks them live.
 - **Official Stage 1 check: PASS.** `conformance/check_site.mjs` on https://blanc-travel.pages.dev passes every file check and the page checks P1, P2, P3, P5 and P6. P4 is reported as INFO, because the only irreversible step (the claim) runs in the venue's own window, outside Blanc's network.
 
 ## Security and prompt-injection resistance
