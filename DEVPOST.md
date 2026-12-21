@@ -80,7 +80,7 @@ A traveler tells Blanc what they lost, by voice or by text. Blanc's agent turns 
   - each venue's vault is a Cloudflare Pages worker backed by that venue's own D1 database;
   - each site has a small publisher-funded AI route on its own origin.
 - **Stack.** Plain HTML, CSS and JavaScript with **zero npm dependencies**; Cloudflare Pages, Pages Functions workers and D1; Web Speech API for voice; Web Crypto for SHA-256.
-- **Testing.** 564 `node:test` tests, including conformance tests that run the runtime's own validator, peer loader, consent gate and budgets against Blanc's published manifest. Every push to `main` runs the full gate, deploys the four sites and checks them live.
+- **Testing.** 585 `node:test` tests, including conformance tests that run the runtime's own validator, peer loader, consent gate and budgets against Blanc's published manifest. Every push to `main` runs the full gate, deploys the four sites and checks them live.
 - **Official Stage 1 check: PASS.** `conformance/check_site.mjs` on https://blanc-travel.pages.dev passes every file check and the page checks P1, P2, P3, P5 and P6. P4 is reported as INFO, because the only irreversible step (the claim) runs in the venue's own window, outside Blanc's network.
 
 ## Security and prompt-injection resistance
@@ -96,6 +96,10 @@ Security shaped the design from the first line. Full threat model: [`docs/THREAT
 - **Consent before every contact.** One card shows the exact text each venue or partner will receive. Nothing is sent until the visitor allows it, and 60 seconds of silence cancels.
 - **Closed peer policy.** Blanc contacts only the four origins in `allowed_peers`; any other origin is refused before a request is made. Writes accept only Blanc's exact origin, never `*`.
 - **Private context, deny by default.** Private notes travel only as `sly_data`. No agent forwards them, and traces redact them.
+- **Measured, not just claimed.** We ran scripted impostors and scripted owners against all 18 sample items, through the same server code the venues run. Results: https://blanc-travel.pages.dev/proof/ (repeat with `npm run measure:claims`).
+  - Bypasses that released an item: **0 of 220** (word lists, parallel guesses, returning after a lockout, posting from another site, malformed input and more).
+  - Rightful owners who got their receipt: **90 of 90**.
+  - Known limit: trying the six most common answers released **5 of 18** items whose question has one everyday answer, such as a color or a year. Two-detail questions are the remedy, and the staff form now asks for them.
 - **Lockout that resists abuse.**
   - Three wrong answers lock the item for that visitor, counted on the venue's server, so a reload or a new window does not reset it.
   - Attempts are counted atomically, so parallel guesses cannot get past three.
@@ -112,6 +116,7 @@ Security shaped the design from the first line. Full threat model: [`docs/THREAT
 - **Making a claim safe across origins.** The ownership answer must never pass through Blanc, so the claim runs in a popup on the venue's own origin. Its messages are accepted only from that window and that origin.
 - **Keeping the runtime untouched.** All of Blanc's behavior wraps the official runtime from the outside, so the site stays byte-identical to upstream and easy to update.
 - **A lockout that holds.** It survives reloads and new windows and resists parallel guesses, yet cannot be used to lock out the real owner.
+- **Our own test broke our claim check.** An answer could be a sentence, so an impostor could send a list of 20 animals and have one match: a single list released items. Now one attempt is one guess, and a list gets the same reply as any wrong answer.
 - **A demo that costs nothing to try but cannot be farmed.** We needed a free model route for judges that bots cannot drain and that never sees a visitor's own key.
 
 ## Accomplishments that we're proud of

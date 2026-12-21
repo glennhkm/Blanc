@@ -73,7 +73,7 @@ export function renderIntake({ api, venueConfig }) {
         "fieldset",
         {},
         el("legend", {}, "Sealed ownership check"),
-        el("p", { class: "hint" }, "Ask about a detail only the owner would know and the photo does not show."),
+        el("p", { class: "hint" }, "Ask about a detail only the owner would know and the photo does not show. Two details, such as a color and an animal, are much harder to guess than one."),
         el("div", { class: "field-grid one" }, field("Question for the traveler", f.challengePrompt), field("Answer (sealed)", f.secretAnswer, "Checked by code. Hidden until a staff member presses Reveal."), field("Staff-only description", f.internalDescription))
       ),
       err,

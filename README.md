@@ -156,6 +156,7 @@ Requires Node.js 22 or newer. There are no npm dependencies.
 
 ```bash
 npm run dev         # serve all 4 origins, then open http://localhost:8080
+npm run measure:claims  # impostors vs. owners against all 18 items; results at /proof/
 npm run check:all   # vendored-upstream hashes, runtime/shared parity, network checks, all tests
 ```
 

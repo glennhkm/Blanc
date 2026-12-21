@@ -133,6 +133,7 @@ function renderPopupWindow({ venueConfig, vault, candidate, callerOrigin, caller
   challengeCard.append(
     el("h2", "Security question"),
     el("p", candidate.challengePrompt, "challenge-prompt"),
+    el("p", "Give one short answer. A list of guesses counts as a wrong answer.", "muted small"),
     el("p", `${candidate.venueDesk} · found ${candidate.foundDate}`, "muted small")
   );
 

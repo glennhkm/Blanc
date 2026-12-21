@@ -21,6 +21,7 @@
     "check:all": "npm run vendor:check && npm run check-runtime && npm run check-shared && npm run check:networks && npm test",
     "dev": "node scripts/dev-all.mjs",
     "package:prod": "node scripts/package-dist.mjs --profile production",
+    "measure:claims": "node scripts/measure-claims.mjs",
     "check:live": "node scripts/check-live.mjs --profile production"
   }
 }

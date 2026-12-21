@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Claim tests — Blanc</title>
+    <meta name="description" content="Measured results: scripted impostors and scripted owners against every item in Blanc's three demo venue vaults.">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="../icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../join/join.css">
+    <link rel="stylesheet" href="./proof.css">
+    <script type="module" src="./proof.js"></script>
+  </head>
+  <body class="join-body">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="../" class="brand" aria-label="Blanc home"><img class="brand-mark" src="../icon.svg" alt="" width="22" height="22">Blanc</a>
+        <nav class="topbar-actions" aria-label="Blanc">
+          <a href="../" class="nav-btn nav-link">Open Blanc</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="join">
+      <section aria-labelledby="proof-title">
+        <h1 id="proof-title">Can someone else claim your item?</h1>
+        <p class="join-lede">
+          We sent scripted impostors and scripted owners to every item in the three demo vaults, through the same server
+          code the venues run. No AI decides any of it.
+        </p>
+        <dl class="proof-stats">
+          <div><dt>Fake claims that got through a bypass</dt><dd id="attack-count">–</dd></div>
+          <div><dt>Rightful owners who got their receipt</dt><dd id="owner-count">–</dd></div>
+          <div><dt>Items released to a lucky guess</dt><dd id="guess-count">–</dd></div>
+        </dl>
+        <p id="proof-error" class="check-error" role="alert" hidden></p>
+      </section>
+
+      <section class="join-section" aria-labelledby="attacks-title">
+        <h2 id="attacks-title">What the impostors tried</h2>
+        <table class="join-table proof-table">
+          <thead><tr><th scope="col">Attempt</th><th scope="col">Got through</th></tr></thead>
+          <tbody id="attack-rows"></tbody>
+        </table>
+      </section>
+
+      <section class="join-section" aria-labelledby="guess-title">
+        <h2 id="guess-title">What a lucky guess can still do</h2>
+        <p class="join-note">
+          This impostor reads the question and tries the six most common answers of that kind, two per attempt, the most
+          three attempts allow. It <span id="guess-text">sometimes works</span>. Questions with one everyday answer, such
+          as a color or a year, are the weak ones. The staff form asks desks to use two details, and a real
+          venue should also check ID at pickup.
+        </p>
+      </section>
+
+      <section class="join-section" aria-labelledby="owners-title">
+        <h2 id="owners-title">How the owners did</h2>
+        <table class="join-table proof-table">
+          <thead><tr><th scope="col">Owner</th><th scope="col">Got a receipt</th></tr></thead>
+          <tbody id="owner-rows"></tbody>
+        </table>
+      </section>
+
+      <section class="join-section" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">What leaked</h2>
+        <table class="join-table proof-table">
+          <thead><tr><th scope="col">Checked</th><th scope="col">With private details</th></tr></thead>
+          <tbody id="privacy-rows"></tbody>
+        </table>
+      </section>
+
+      <section class="join-section" aria-labelledby="repeat-title">
+        <h2 id="repeat-title">Run it yourself</h2>
+        <p class="join-note">
+          From the <a href="https://github.com/glennhkm/Blanc" rel="noopener">source code</a>, with Node.js 22 or newer:
+          <code>npm run measure:claims</code>. The test suite repeats the run and fails if these numbers no longer match.
+          It runs on a local copy of the vault server, not against the live sites. The items are fictional, and attempts
+          are counted per network address, so someone with many addresses gets more tries.
+        </p>
+      </section>
+    </main>
+
+    <footer class="join-footer">
+      <p>Fictional demo venues. Blanc is open source.</p>
+    </footer>
+  </body>
+</html>

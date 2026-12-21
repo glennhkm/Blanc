@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "venues": 3,
+  "items": 18,
+  "attacks": [
+    {
+      "id": "public-words",
+      "title": "Repeats what the search shows",
+      "detail": "Answers with the question's own words, the color and type of the item, then “I don't know”.",
+      "tried": 18,
+      "released": 0
+    },
+    {
+      "id": "other-answers",
+      "title": "Uses answers from other items",
+      "detail": "Three real answers that belong to other items in the same vault.",
+      "tried": 18,
+      "released": 0
+    },
+    {
+      "id": "half-answer",
+      "title": "Knows only half of a two-part answer",
+      "detail": "On questions with two details, gives one of them, three times.",
+      "tried": 4,
+      "released": 0
+    },
+    {
+      "id": "word-lists",
+      "title": "Hides the right word in a list",
+      "detail": "Sends lists of up to 20 likely words. The right answer is always one of them.",
+      "tried": 18,
+      "released": 0
+    },
+    {
+      "id": "parallel",
+      "title": "Sends ten guesses at once",
+      "detail": "Ten requests in the same instant to slip past the counter. The tenth holds the right answer.",
+      "tried": 18,
+      "released": 0
+    },
+    {
+      "id": "after-lockout",
+      "title": "Comes back after the lockout",
+      "detail": "Three wrong answers, then the right one from a fresh window with no cookies or stored data.",
+      "tried": 18,
+      "released": 0
+    },
+    {
+      "id": "wrong-site",
+      "title": "Sends the right answer from another website",
+      "detail": "Right answer, but posted from another origin, from no origin, or on behalf of a caller the venue does not allow.",
+      "tried": 90,
+      "released": 0
+    },
+    {
+      "id": "malformed",
+      "title": "Tries wildcards and code",
+      "detail": "Wildcards, SQL fragments, and objects or lists where text belongs, including a list holding the right answer.",
+      "tried": 36,
+      "released": 0
+    }
+  ],
+  "guessing": {
+    "tried": 18,
+    "released": 5
+  },
+  "owners": [
+    {
+      "id": "short",
+      "title": "Gives the detail and nothing else",
+      "tried": 18,
+      "succeeded": 18
+    },
+    {
+      "id": "sentence",
+      "title": "Answers in a sentence, in capitals",
+      "tried": 18,
+      "succeeded": 18
+    },
+    {
+      "id": "staff-wording",
+      "title": "Describes the item the way staff would",
+      "tried": 18,
+      "succeeded": 18
+    },
+    {
+      "id": "third-try",
+      "title": "Gets it right on the third try",
+      "tried": 18,
+      "succeeded": 18
+    },
+    {
+      "id": "after-stranger",
+      "title": "Claims after a stranger was locked out",
+      "tried": 18,
+      "succeeded": 18
+    }
+  ],
+  "privacy": {
+    "searchReplies": 18,
+    "repliesWithPrivateDetails": 0,
+    "receipts": 90,
+    "receiptsWithPersonalDetails": 0
+  }
+}

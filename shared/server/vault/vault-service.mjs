@@ -37,6 +37,7 @@ function parseJson(text, fallback) {
 export function rowToItem(row) {
   return {
     candidateId: row.candidate_id,
+    title: row.title,
     category: row.category,
     colors: parseJson(row.colors, []),
     keywords: parseJson(row.keywords, []),
@@ -44,6 +45,7 @@ export function rowToItem(row) {
     venueDesk: row.venue_desk,
     challengePrompt: row.challenge_prompt,
     secretTokenGroups: parseJson(row.secret_groups, []),
+    internalDescription: row.internal_description,
     status: row.status,
     isSeed: row.is_seed === 1,
   };
@@ -59,7 +61,7 @@ export function isAvailable(item, { retentionDays, now }) {
 }
 
 const ITEM_COLUMNS =
-  "candidate_id, category, colors, keywords, found_date, venue_desk, challenge_prompt, secret_groups, status, is_seed";
+  "candidate_id, title, category, colors, keywords, found_date, venue_desk, challenge_prompt, secret_groups, internal_description, status, is_seed";
 
 /**
  * @param {{ db: object, config: object, now?: () => number }} options

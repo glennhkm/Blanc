@@ -33,8 +33,16 @@ demo, not bugs to hide.
   in the venue's vault, so closing the window, reloading or clearing site data does not reset it. A
   correct answer after the lockout is still refused. Each attempt is taken atomically before the answer is checked, so parallel guesses cannot get past three. Two claims racing for the same item cannot both win.
   At the desk, staff claims count per staff member and lock until staff choose **Unlock**.
-- **Evidence:** `tests/server/vault-service.test.mjs` (lockout, persistence, double claim);
+  One attempt is one guess: an answer that lists alternatives is refused like any wrong answer, with the
+  same reply, so it never hints that one listed word was right.
+- **Evidence:** `npm run measure:claims` (published at `/proof/`, repeated by
+  `tests/security/claim-proof.test.mjs`): 0 of 220 scripted bypasses released an item, 90 of 90 owners got
+  a receipt. `tests/server/vault-service.test.mjs` (lockout, persistence, double claim);
   `tests/server/staff-api.test.mjs` (desk lockout and Unlock); `tests/venues/venues-integration.test.mjs`.
+- **Residual:** A question with one everyday answer can be guessed. Trying the six most common answers
+  released 5 of 18 sample items (a coin, a year, a color, a flower, a museum). The staff form asks for two
+  details; a real venue should require them. Attempts count per network address, so someone with many
+  addresses gets more tries.
 - **Residual:** Visitors behind one shared address (an office, a carrier NAT) share a counter.
 
 ### 1a. Locking an item so its owner cannot claim it (lockout DoS)

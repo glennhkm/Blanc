@@ -4,6 +4,9 @@
 export const MAX_CHALLENGE_ATTEMPTS = 3;
 export const MAX_ANSWER_CHARS = 160;
 export const MAX_ANSWER_TOKENS = 24;
+// One attempt is one guess. Words that are neither everyday filler nor in the venue's own record of
+// the item are treated as further guesses; an answer may carry this many before it counts as a list.
+export const MAX_UNRECOGNIZED_WORDS = 1;
 
 // Blind matching is tiered. Exact attributes and a found date soon after the loss can be
 // "high"; a near miss (a shade of the same color family, a category travelers often confuse,
@@ -55,6 +58,20 @@ const RELATED_CATEGORIES = Object.freeze({
   clothing: ["accessory"],
   accessory: ["clothing"],
 });
+
+// Everyday words an honest sentence may add. No color, animal, place, number or object belongs here:
+// anything that could itself be an answer must count as a guess.
+const FILLER_WORDS = new Set(
+  (
+    "a an the this that these those there here it its i im ive id me my mine we our you your he she his her they their them " +
+    "is was are were be been being am isn wasn s t m ve re d ll " +
+    "has have had having do does did got get put think thought believe know remember guess sure say says said see seen " +
+    "and or but with without of on in at to from for by as into onto inside outside under over near around between next " +
+    "very really just only also maybe probably about like some any one kind sort type looks look looking looked " +
+    "small little tiny big large old new nice yes no not please should would could will can so because if then which what " +
+    "called named written says reads shows showing made attached bought given gave using used"
+  ).split(" ")
+);
 
 const CLAIM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const RECEIPT_PAYLOAD_KEYS = [
@@ -213,6 +230,22 @@ function generateClaimCode(candidateId) {
   return `BLC-${cleanId}-${suffix}`;
 }
 
+/** How many answer words are neither filler nor anywhere in the venue's own record of the item. */
+function unrecognizedWords(item, answerTokens) {
+  const groups = Array.isArray(item.secretTokenGroups) ? item.secretTokenGroups : [];
+  const record = new Set(
+    [item.challengePrompt, item.title, item.category, item.internalDescription, item.colors, item.keywords, groups]
+      .flat(Infinity)
+      .flatMap(tokenize)
+  );
+  // When the answer is itself a color, every other color is a rival guess, even the item's own.
+  const secret = new Set(groups.flat(Infinity).flatMap(tokenize));
+  // Only a group's first word says what is asked: "compass, rose" asks for a shape, not a color.
+  const asksForColor = groups.some((g) => Array.isArray(g) && tokenize(g[0]).some((tok) => FAMILIES_BY_SHADE.has(tok)));
+  const isGuess = (tok) => !record.has(tok) || (asksForColor && FAMILIES_BY_SHADE.has(tok) && !secret.has(tok));
+  return [...answerTokens].filter((tok) => !FILLER_WORDS.has(tok) && isGuess(tok)).length;
+}
+
 export function verifyChallenge(item, submittedAnswer, attemptState) {
   if (!item || typeof item !== "object" || !attemptState || typeof attemptState !== "object") {
     return {
@@ -283,7 +316,9 @@ export function verifyChallenge(item, submittedAnswer, attemptState) {
         })
     );
 
-  if (allGroupsMatched) {
+  // A list of alternatives is refused exactly like a wrong answer (same reply, same cost), so the reply
+  // never hints that one of the listed words was right.
+  if (allGroupsMatched && unrecognizedWords(item, answerTokens) <= MAX_UNRECOGNIZED_WORDS) {
     return {
       ok: true,
       locked: false,
@@ -304,7 +339,7 @@ export function verifyChallenge(item, submittedAnswer, attemptState) {
     attemptsRemaining: remaining,
     reason: attemptState.locked
       ? `That detail does not match our vault record. Verification is now locked after ${MAX_CHALLENGE_ATTEMPTS} attempts.`
-      : `That detail does not match our vault record. ${remaining} attempt(s) remaining.`,
+      : `That detail does not match our vault record. Give one short answer, only the detail asked for. ${remaining} attempt(s) remaining.`,
   };
 }
 

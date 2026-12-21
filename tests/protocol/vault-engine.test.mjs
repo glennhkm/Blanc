@@ -283,3 +283,65 @@ test("verifyClaimReceipt strictly rejects extra injected fields, missing issuedA
   nonStringField.payload.candidateId = 204;
   assert.equal((await verifyClaimReceipt(nonStringField)).valid, false);
 });
+
+// One attempt is one guess: an answer that lists alternatives never passes, even when one of them is right.
+const UMBRELLA = {
+  candidateId: "AF-104",
+  title: "Navy folding umbrella",
+  colors: ["navy"],
+  keywords: ["umbrella", "compact"],
+  challengePrompt: "What wooden animal shape is carved on the umbrella handle?",
+  secretTokenGroups: [["duck", "mallard"]],
+  internalDescription: "Compact navy folding umbrella with carved wooden duck handle",
+};
+
+test("a list of guesses is refused, costs an attempt and reads like any wrong answer", () => {
+  const wrong = verifyChallenge(UMBRELLA, "fox", { attempts: 0, locked: false });
+  for (const list of ["cat duck owl", "duck, or an owl or a fox", "dog cat bear lion fox owl duck penguin tiger wolf frog"]) {
+    const state = { attempts: 0, locked: false };
+    const res = verifyChallenge(UMBRELLA, list, state);
+    assert.equal(state.attempts, 1, list);
+    assert.deepEqual(res, wrong, `${list}: the reply must not hint that one word was right`);
+  }
+});
+
+test("an owner may answer in a full sentence, repeat the question and add one detail", () => {
+  for (const answer of [
+    "duck",
+    "It's a duck!",
+    "I think it was a small wooden mallard duck, carved on the handle of my navy umbrella",
+    "a duck with a beak",
+  ]) {
+    assert.equal(verifyChallenge(UMBRELLA, answer, { attempts: 0, locked: false }).ok, true, answer);
+  }
+});
+
+test("a wrong answer tells the claimant to give one short answer", () => {
+  assert.match(verifyChallenge(UMBRELLA, "fox", { attempts: 0, locked: false }).reason, /one short answer/i);
+});
+
+test("when the question asks for a color, the item's own color is a guess too", () => {
+  const charger = {
+    candidateId: "WG-205",
+    title: "White USB-C laptop charger",
+    colors: ["white"],
+    challengePrompt: "What colored tape is wrapped around the cable plug?",
+    secretTokenGroups: [["orange", "tangerine"]],
+    internalDescription: "White USB-C laptop charger with orange electrical tape on plug",
+  };
+  const ask = (answer) => verifyChallenge(charger, answer, { attempts: 0, locked: false }).ok;
+  assert.equal(ask("orange black white"), false);
+  assert.equal(ask("orange tape on my white charger"), true);
+});
+
+test("a shape whose synonym is also a color name does not make other colors count as guesses", () => {
+  const passport = {
+    candidateId: "AF-105",
+    title: "Burgundy passport cover",
+    colors: ["burgundy"],
+    challengePrompt: "What gold emblem is embossed on the front of the passport cover?",
+    secretTokenGroups: [["compass", "rose"]],
+    internalDescription: "Burgundy leather passport cover with gold compass rose",
+  };
+  assert.equal(verifyChallenge(passport, "Burgundy leather cover with a gold compass", { attempts: 0, locked: false }).ok, true);
+});
