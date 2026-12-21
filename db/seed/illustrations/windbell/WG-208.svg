@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+<defs><radialGradient id="bg" cx=".42" cy=".3" r=".95"><stop offset="0" stop-color="#f4eee4"/><stop offset="1" stop-color="#dccfbb"/></radialGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#17202a" flood-opacity=".3"/></filter>
+<filter id="big" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="10" dy="26" stdDeviation="24" flood-color="#17202a" flood-opacity=".38"/></filter>
+<filter id="sh2" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="-3" stdDeviation="5" flood-color="#000" flood-opacity=".5"/></filter>
+<filter id="bl" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="12"/></filter>
+<filter id="bl2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+<filter id="tex"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .9 0 0 0 -.33" result="d"/><feComposite in="d" in2="SourceAlpha" operator="in" result="t"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="t"/></feMerge></filter>
+<linearGradient id="a" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#3a3a3d"/><stop offset="1" stop-color="#161618"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#434347"/><stop offset="1" stop-color="#1d1d20"/></linearGradient></defs>
+<rect width="1200" height="900" fill="url(#bg)"/>
+<g filter="url(#big)"><g filter="url(#tex)"><rect x="330" y="250" width="540" height="400" rx="34" fill="url(#a)" /></g><g filter="url(#sh2)"><path d="M330 390H540C560 390 560 420 600 420S640 390 660 390H870V616C870 640 856 650 836 650H364C344 650 330 640 330 616Z" fill="url(#b)" /></g><g filter="url(#sh2)"><path d="M330 490H870V616C870 640 856 650 836 650H364C344 650 330 640 330 616Z" fill="url(#b)" /></g><path d="M346 402V614C346 628 352 634 366 634H834C848 634 854 628 854 614V402" fill="none" stroke="#77777d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="11 8"/><path d="M346 506H854" fill="none" stroke="#77777d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="11 8"/><path d="M350 262H850" fill="none" stroke="#6a6a70" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/></g>
+</svg>

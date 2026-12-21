@@ -71,7 +71,7 @@ demo, not bugs to hide.
 
 - **Control:** Name and contact are typed only in the venue's window and stored only in that venue's
   vault; no search or Blanc request carries them. Only staff with a session read them, and demo sessions see
-  them masked unless they are fictional seed claims. Item photos are served only to staff with a session
+  them masked, the fictional sample claims included. Item photos are served only to staff with a session
   (`/media/*` returns 401 otherwise) and never to Blanc or travelers.
 - **Evidence:** `tests/server/staff-api.test.mjs` (masking, `/media` without a session);
   `tests/server/no-public-secrets.test.mjs`; the `package-dist` post-condition that no seed secret is in

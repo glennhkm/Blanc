@@ -8,6 +8,9 @@ export const SEED = {
     {
       "candidateId": "LA-301",
       "title": "Black over-ear headphones",
+      "photo": "LA-301.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "electronics",
       "colors": [
         "black",
@@ -34,6 +37,9 @@ export const SEED = {
     {
       "candidateId": "LA-302",
       "title": "Silver tablet with stylus",
+      "photo": "LA-302.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "electronics",
       "colors": [
         "silver",
@@ -60,6 +66,9 @@ export const SEED = {
     {
       "candidateId": "LA-303",
       "title": "Tortoiseshell sunglasses",
+      "photo": "LA-303.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "accessory",
       "colors": [
         "tortoiseshell",
@@ -86,6 +95,9 @@ export const SEED = {
     {
       "candidateId": "LA-304",
       "title": "Beige knit cardigan",
+      "photo": "LA-304.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "clothing",
       "colors": [
         "beige",
@@ -116,6 +128,9 @@ export const SEED = {
     {
       "candidateId": "LA-305",
       "title": "Navy hardshell carry-on",
+      "photo": "LA-305.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "luggage",
       "colors": [
         "blue",
@@ -141,6 +156,9 @@ export const SEED = {
     {
       "candidateId": "LA-306",
       "title": "Olive green power bank",
+      "photo": "LA-306.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "electronics",
       "colors": [
         "green",

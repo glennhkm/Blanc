@@ -207,7 +207,6 @@ test("desk claim records caller_origin desk:<id>", async () => {
 test("demo session never sees unmasked claimant details", async () => {
   const { call, demo, staff } = await setup();
   await publicClaim(call);
-  const seedName = SEED.claims[0].claimantName;
   const list = JSON.stringify(await (await call("/api/staff/claims", { cookie: demo })).json());
   const detail = JSON.stringify(await (await call("/api/staff/items/WG-204", { cookie: demo })).json());
   const overview = JSON.stringify(await (await call("/api/staff/overview", { cookie: demo })).json());
@@ -216,9 +215,13 @@ test("demo session never sees unmasked claimant details", async () => {
     assert.ok(!text.includes("rina@mail.com"), "contact masked");
   }
   assert.ok(list.includes("R••• P•••"));
-  assert.ok(list.includes(seedName), "fictional seed claims stay readable");
+  for (const claim of SEED.claims) {
+    assert.ok(!list.includes(claim.claimantName) && !list.includes(claim.claimantContact), `${claim.claimCode} is masked too`);
+  }
+  assert.ok(list.includes("S••• P•••"), "sample claims show the same masking");
   const full = JSON.stringify(await (await call("/api/staff/claims", { cookie: staff })).json());
   assert.ok(full.includes("Rina Putri") && full.includes("rina@mail.com"), "a real staff account sees full details");
+  assert.ok(full.includes(SEED.claims[0].claimantName), "and the sample claims too");
 });
 
 test("reset keeps seed items and removes demo-created items and public claims", async () => {

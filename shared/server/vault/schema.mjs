@@ -1,11 +1,11 @@
 // The venue vault schema, created by the worker on first use (no manual migration step).
 // ensureVault is idempotent: tables use IF NOT EXISTS, the seed runs once (meta.seed_version;
-// a newer SEED_VERSION only refreshes the sample questions),
+// a newer SEED_VERSION only refreshes the sample questions and fills in missing sample photos),
 // and the visitor salt is generated once. Within one isolate it runs once per db object.
 
 export const SCHEMA_VERSION = 1;
-// Raise this when a sample item's question or answer changes: existing vaults then take the new text.
-export const SEED_VERSION = 2;
+// Raise this when a sample item's question, answer or photo changes: existing vaults then take the new one.
+export const SEED_VERSION = 3;
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -63,18 +63,22 @@ function randomHex(bytes) {
   return Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+const seedPhotoId = (item) => `seed-${item.candidateId}`;
+
+function photoInsert(item, bytes, at) {
+  return {
+    sql: "INSERT OR IGNORE INTO photos (id, mime, bytes, width, height, is_seed, created_at) VALUES (?, 'image/webp', ?, ?, ?, 1, ?)",
+    params: [seedPhotoId(item), bytes, item.photoWidth || 0, item.photoHeight || 0, at],
+  };
+}
+
 function seedStatements(seed, photos, now) {
   const statements = [];
   const at = now;
   for (const item of seed.items || []) {
     const bytes = item.photo && photos ? photos.get(item.photo) : null;
-    const photoId = bytes ? `seed-${item.candidateId}` : null;
-    if (bytes) {
-      statements.push({
-        sql: "INSERT OR IGNORE INTO photos (id, mime, bytes, width, height, is_seed, created_at) VALUES (?, 'image/webp', ?, ?, ?, 1, ?)",
-        params: [photoId, bytes, item.photoWidth || 0, item.photoHeight || 0, at],
-      });
-    }
+    const photoId = bytes ? seedPhotoId(item) : null;
+    if (bytes) statements.push(photoInsert(item, bytes, at));
     statements.push({
       sql: `INSERT OR IGNORE INTO items (candidate_id, title, category, colors, keywords, found_date, venue_desk, challenge_prompt,
               secret_groups, internal_description, staff_notes, status, photo_id, created_at, created_by, is_seed)
@@ -108,15 +112,25 @@ function seedStatements(seed, photos, now) {
   return statements;
 }
 
-/** Brings the sample items' questions up to date. Titles, notes, photos, claims and staff items stay untouched. */
-function seedUpgradeStatements(seed) {
-  return [
-    ...(seed.items || []).map((item) => ({
-      sql: "UPDATE items SET challenge_prompt = ?, secret_groups = ?, internal_description = ? WHERE candidate_id = ? AND is_seed = 1",
-      params: [item.challengePrompt, JSON.stringify(item.secretTokenGroups || []), item.internalDescription || "", item.candidateId],
-    })),
-    { sql: "UPDATE meta SET value = ? WHERE key = 'seed_version'", params: [String(SEED_VERSION)] },
-  ];
+/**
+ * Brings the sample items' questions up to date and gives a photo to those without one. Titles, notes, photos
+ * staff chose, claims and staff items stay untouched.
+ */
+function seedUpgradeStatements(seed, photos, at, withoutPhoto) {
+  const statements = (seed.items || []).map((item) => ({
+    sql: "UPDATE items SET challenge_prompt = ?, secret_groups = ?, internal_description = ? WHERE candidate_id = ? AND is_seed = 1",
+    params: [item.challengePrompt, JSON.stringify(item.secretTokenGroups || []), item.internalDescription || "", item.candidateId],
+  }));
+  for (const item of seed.items || []) {
+    const bytes = item.photo && photos ? photos.get(item.photo) : null;
+    if (!bytes || !withoutPhoto.has(item.candidateId)) continue;
+    statements.push(photoInsert(item, bytes, at), {
+      sql: "UPDATE items SET photo_id = ? WHERE candidate_id = ? AND is_seed = 1 AND photo_id IS NULL",
+      params: [seedPhotoId(item), item.candidateId],
+    });
+  }
+  statements.push({ sql: "UPDATE meta SET value = ? WHERE key = 'seed_version'", params: [String(SEED_VERSION)] });
+  return statements;
 }
 
 /**
@@ -134,7 +148,10 @@ export async function ensureVault(db, { seed, photos, now = Date.now } = {}) {
   ]);
   const seeded = await db.first("SELECT value FROM meta WHERE key = 'seed_version'");
   if (!seeded && seed) await db.batch(seedStatements(seed, photos, at));
-  else if (seeded && seed && Number(seeded.value) < SEED_VERSION) await db.batch(seedUpgradeStatements(seed));
+  else if (seeded && seed && Number(seeded.value) < SEED_VERSION) {
+    const rows = await db.all("SELECT candidate_id FROM items WHERE is_seed = 1 AND photo_id IS NULL");
+    await db.batch(seedUpgradeStatements(seed, photos, at, new Set(rows.map((r) => r.candidate_id))));
+  }
   ready.add(db);
 }
 

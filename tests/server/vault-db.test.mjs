@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { createSqliteDb, createD1Db, toBytes } from "../../shared/server/vault/db.mjs";
-import { ensureVault, SCHEMA_VERSION } from "../../shared/server/vault/schema.mjs";
+import { SEED_VERSION, ensureVault, SCHEMA_VERSION } from "../../shared/server/vault/schema.mjs";
 import { SEED as ALDERFIELD } from "../../db/seed/alderfield.mjs";
 import { SEED as LARKSPUR } from "../../db/seed/larkspur.mjs";
 import { SEED as WINDBELL } from "../../db/seed/windbell.mjs";
@@ -129,5 +129,29 @@ test("a vault seeded by an older version gets the new questions and keeps everyt
   });
   for (const id of Object.keys(before)) if (id !== "WG-208") assert.deepEqual(after[id], before[id], id);
   assert.deepEqual(await counts(db), beforeCounts);
-  assert.equal((await db.first("SELECT value FROM meta WHERE key = 'seed_version'")).value, "2");
+  assert.equal((await db.first("SELECT value FROM meta WHERE key = 'seed_version'")).value, String(SEED_VERSION));
+});
+
+test("an older vault gets the sample photos, but keeps a photo staff chose", async () => {
+  const raw = new DatabaseSync(":memory:");
+  const db = createSqliteDb(raw);
+  await ensureVault(db, { seed: WINDBELL });
+  await db.batch([
+    { sql: "UPDATE meta SET value = '2' WHERE key = 'seed_version'", params: [] },
+    { sql: "UPDATE items SET photo_id = NULL", params: [] },
+    { sql: "DELETE FROM photos", params: [] },
+    { sql: "UPDATE items SET photo_id = 'p-live' WHERE candidate_id = 'WG-208'", params: [] },
+  ]);
+  const seed = { ...WINDBELL, items: WINDBELL.items.map((i) => ({ ...i, photo: `${i.candidateId}.webp`, photoWidth: 1200, photoHeight: 900 })) };
+  const photos = new Map(seed.items.filter((i) => i.candidateId !== "WG-209").map((i) => [i.photo, new Uint8Array([1, 2, 3])]));
+
+  await ensureVault(createSqliteDb(raw), { seed, photos });
+
+  const ids = Object.fromEntries((await db.all("SELECT candidate_id, photo_id FROM items")).map((r) => [r.candidate_id, r.photo_id]));
+  assert.equal(ids["WG-204"], "seed-WG-204");
+  assert.equal(ids["WG-208"], "p-live", "the photo staff chose stays");
+  assert.equal(ids["WG-209"], null, "no file, no photo");
+  const row = await db.first("SELECT bytes, width, height, is_seed FROM photos WHERE id = 'seed-WG-204'");
+  assert.deepEqual([Array.from(row.bytes), row.width, row.height, row.is_seed], [[1, 2, 3], 1200, 900, 1]);
+  assert.equal((await db.first("SELECT COUNT(*) AS n FROM photos")).n, 4, "no unused photo is stored");
 });

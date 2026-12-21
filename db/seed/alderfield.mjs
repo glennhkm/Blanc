@@ -8,6 +8,9 @@ export const SEED = {
     {
       "candidateId": "AF-101",
       "title": "Black laptop sleeve",
+      "photo": "AF-101.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "electronics",
       "colors": [
         "black",
@@ -39,6 +42,9 @@ export const SEED = {
     {
       "candidateId": "AF-102",
       "title": "Black wireless earbuds",
+      "photo": "AF-102.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "electronics",
       "colors": [
         "black",
@@ -65,6 +71,9 @@ export const SEED = {
     {
       "candidateId": "AF-103",
       "title": "Tan leather bifold wallet",
+      "photo": "AF-103.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "wallet",
       "colors": [
         "brown",
@@ -95,6 +104,9 @@ export const SEED = {
     {
       "candidateId": "AF-104",
       "title": "Navy folding umbrella",
+      "photo": "AF-104.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "accessory",
       "colors": [
         "navy",
@@ -120,6 +132,9 @@ export const SEED = {
     {
       "candidateId": "AF-105",
       "title": "Burgundy passport cover",
+      "photo": "AF-105.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "documents",
       "colors": [
         "burgundy",
@@ -145,6 +160,9 @@ export const SEED = {
     {
       "candidateId": "AF-106",
       "title": "Silver analog watch",
+      "photo": "AF-106.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "accessory",
       "colors": [
         "silver",

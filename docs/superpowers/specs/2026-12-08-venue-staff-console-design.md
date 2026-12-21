@@ -72,7 +72,7 @@ The look follows the existing impeccable and Apple design principles.
    - **Demo controls:** **Reset demo data**, for the demo account only.
 4. A public desk page at `/` with the desk's location, hours, phone and retention period, plus "How to
    claim": search with Blanc, then prove it in this venue's window. It never shows inventory.
-5. Stock photos for the 18 seed items, from Unsplash or Pexels. Each has no visible brand, does not
+5. (Changed 2026-12-21, see §7.7: illustrations instead.) Stock photos for the 18 seed items, from Unsplash or Pexels. Each has no visible brand, does not
    reveal the secret detail the challenge asks about, and is credited in `CREDITS.md`.
 6. All existing flows keep working, with the same public interfaces:
    - Blanc's blind search across three venues;
@@ -145,7 +145,7 @@ The look follows the existing impeccable and Apple design principles.
 - **C. A dashboard rendered on the server.** Rejected: it breaks the static-files-plus-worker pattern and
   is harder to test without dependencies.
 
-Images: Glenn chose free stock photos over AI-generated photos and SVG illustrations.
+Images: Glenn chose free stock photos over AI-generated photos and SVG illustrations. Changed 2026-12-21: see §7.7.
 
 ## 7. Design decisions
 
@@ -231,8 +231,8 @@ third-party inside Blanc). So:
 - **Items logged by staff behave like real items.** They leave search results once claimed. Their
   lockout is per item and lasts until staff choose **Unlock**.
 - **Claimant details are masked for the demo account.** Any session with `is_demo = 1` sees claimant
-  names and contacts masked (for example "R••• P•••", "r•••@•••.com"), except the fictional seed
-  claims. A real staff account sees them in full. The secret answers of sample items may be revealed,
+  names and contacts masked (for example "R••• P•••", "r•••@•••.com"), the fictional seed
+  claims included (changed 2026-12-21, so the page matches its own notice). A real staff account sees them in full. The secret answers of sample items may be revealed,
   because they are fictional and already published in the README; every reveal is logged.
 - **Real staff and the demo account share one vault** (Glenn, 2026-12-08). A demo session may reveal,
   unlock, hand over and claim at the desk only on sample items and items a demo session logged; on a real
@@ -266,6 +266,10 @@ third-party inside Blanc). So:
   and of the sign-in page for one venue. Glenn approves it, and then the build continues.
 
 ### 7.7 Photos
+
+**Changed 2026-12-21 (Glenn):** the 18 sample items use illustrations drawn for this project instead of stock
+photos. The rule that no picture shows the claim detail still holds. The selection and download steps below no
+longer apply.
 
 - **Selection:**
   - 18 stock photos (6 per venue) matching each seed item's category, color and description;
@@ -333,7 +337,7 @@ third-party inside Blanc). So:
 4. Sign-in and sessions.
 5. The visual checkpoint (mocks), approved by Glenn.
 6. The staff console sections, then the public desk page.
-7. The stock photos: Glenn approves each download.
+7. The stock photos: Glenn approves each download. (No longer needed since 2026-12-21, see §7.7.)
 8. Packaging, docs, live checks on all three venues and Blanc, and the gate.
 
 ## 10. Left to the builder

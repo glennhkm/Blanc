@@ -82,3 +82,9 @@ test("staff console tokens: pills, notice and secondary text meet 4.5:1 in light
     assert.ok(side >= 4.5, `${mode}: --ink-2 on the sidebar is ${side.toFixed(2)}`);
   }
 });
+
+test("the empty-photo icon is hidden while a photo is present", async () => {
+  // A failed image removes itself (console-catalog.js), which brings the icon back.
+  const css = await readFile(path.join(ROOT, "shared/venue-kit/console.css"), "utf8");
+  assert.match(css, /\.photo img ~ svg\s*\{\s*display:\s*none;?\s*\}/);
+});

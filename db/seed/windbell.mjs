@@ -8,6 +8,9 @@ export const SEED = {
     {
       "candidateId": "WG-204",
       "title": "Gray canvas laptop backpack",
+      "photo": "WG-204.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "backpack",
       "colors": [
         "gray",
@@ -39,6 +42,9 @@ export const SEED = {
     {
       "candidateId": "WG-205",
       "title": "White USB-C laptop charger",
+      "photo": "WG-205.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "electronics",
       "colors": [
         "white",
@@ -65,6 +71,9 @@ export const SEED = {
     {
       "candidateId": "WG-206",
       "title": "Emerald silk scarf",
+      "photo": "WG-206.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "clothing",
       "colors": [
         "emerald",
@@ -94,6 +103,9 @@ export const SEED = {
     {
       "candidateId": "WG-207",
       "title": "Gold-rimmed reading glasses",
+      "photo": "WG-207.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "accessory",
       "colors": [
         "gold",
@@ -118,6 +130,9 @@ export const SEED = {
     {
       "candidateId": "WG-208",
       "title": "Slim black cardholder",
+      "photo": "WG-208.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "wallet",
       "colors": [
         "black",
@@ -147,6 +162,9 @@ export const SEED = {
     {
       "candidateId": "WG-209",
       "title": "Cobalt hardcover journal",
+      "photo": "WG-209.webp",
+      "photoWidth": 1200,
+      "photoHeight": 900,
       "category": "other",
       "colors": [
         "blue",

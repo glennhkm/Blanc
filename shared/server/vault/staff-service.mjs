@@ -1,7 +1,7 @@
 // Staff routes for a venue vault (session required): overview, catalog, item actions, intake,
 // claims, desk claims, demo reset and private media. Every POST also needs this venue's Origin.
 //
-// Demo rules (spec §7.4): a demo session sees non-seed claimant details masked; only demo
+// Demo rules (spec §7.4): a demo session sees every claimant's details masked, samples included; only demo
 // sessions may reset; the same reset runs by itself 24 hours after the last one.
 
 import { ITEM_CATEGORIES } from "../../protocol/schema.js";
@@ -81,7 +81,7 @@ function displayStatus(row, cutoff) {
 }
 
 function claimView(row, session) {
-  const masked = session.isDemo && row.is_seed !== 1;
+  const masked = Boolean(session.isDemo);
   return {
     claimCode: row.claim_code,
     candidateId: row.candidate_id,
