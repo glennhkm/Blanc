@@ -139,6 +139,11 @@ Security shaped the design from the first line. Full threat model: [`docs/THREAT
 
 ## Community contribution
 
+- **Any venue can join from its own website.** The guide has the code to copy: https://blanc-travel.pages.dev/join/
+  - **Register two actions:** a blind search and a claim window.
+  - **Keep the vault on the venue's own server.** Its secret answers and the traveler's contact details stay with the venue.
+  - **Run "Check my venue"** on that page. It calls the site the way Blanc does and lists anything that would stop it from working.
+  - **Ask to be added.** Blanc's route is a closed list by design, so each venue is reviewed first.
 - **Callable by any agentic site.** Each venue shares `search_lost_items` and `get_venue_info` with any caller through the official action bridge. They are blind reads, so they return nothing sensitive.
 - **Built with another team.** Blanc's `baggage_rights` agent loads FlightRights Desk, another team's network, after the visitor agrees, and runs it in the visitor's browser.
 - **A reusable pattern.** Blind search plus proof in the owner's own window works for any lost-and-found network, and for any case where a site must check ownership without publishing its data.
