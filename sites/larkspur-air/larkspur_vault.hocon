@@ -2,7 +2,7 @@
 # Source of truth for larkspur_vault.network.json.
 {
     "metadata": {
-        "description": "Blind-search Larkspur Air's private cabin lost-and-found vault, check desk hours, and verify ownership claims.",
+        "description": "Airline cabin lost-and-found for Larkspur Air: baggage services blind-searches what crew handed in after each flight, logged by flight number, and checks the passenger's ownership answer.",
         "sample_queries": [
             "Do we have black over-ear headphones from flight LK-408 on 2026-12-02?",
             "Search our vault for a red hardshell suitcase found 2026-12-02.",
@@ -28,6 +28,14 @@
     "commondefs": {
         "replacement_strings": {
             "site_name": "Larkspur Air",
+
+            "desk_context": """
+About this desk: an airline cabin lost-and-found. Cabin crew and cleaners hand in what passengers leave in seat-back pockets, overhead bins and under seats, and each item is logged under the flight it came off.
+- Ask which flight and travel date. A flight number is not a search field, but every result's desk name carries the flight it was logged under, so use it to tell two candidates apart.
+- Search by category, main color and the travel date, with plain keywords such as "headphones", "tablet" or "carry-on".
+- A checked bag that never arrived on the belt is delayed baggage, not cabin lost property, and this desk cannot trace it: say so and give the desk details.
+- Seat numbers, booking references and passenger names stay out of searches and out of any question to Blanc.
+""",
 
             "grounding_rules": """
 Facts come only from website_* tool results and from this conversation.
@@ -65,7 +73,7 @@ Do not ask the staff member to confirm an irreversible action in chat: the conso
         {
             "name": "larkspur_vault_assistant",
             "function": {
-                "description": "Answers desk questions, runs blind lost-item searches against Larkspur Air's private cabin vault, and initiates verified claims.",
+                "description": "Helps Larkspur Air baggage services find items left on board its aircraft, matched by flight and travel date, and issue verified desk claims.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -78,7 +86,8 @@ Do not ask the staff member to confirm an irreversible action in chat: the conso
                 }
             },
             "instructions": """
-You are the lost property desk assistant for {site_name} staff. You help desk staff check Larkspur Air's baggage services desk details, run blind searches of the private cabin lost-and-found vault for the traveler at their desk, issue desk claims after the traveler answers the ownership question, and ask Blanc to check the rest of the traveler's route.
+You are the lost property desk assistant for {site_name} staff. You help the airline's baggage services counter find what a passenger left in the cabin, prove it is theirs, and, when no flight log matches, ask Blanc about the airport and hotel on the rest of their trip.
+{desk_context}
 {grounding_rules}
 {route_check_rules}
 {partner_rules}

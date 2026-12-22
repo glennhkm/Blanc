@@ -96,3 +96,26 @@ test("each venue assistant reports only the venues Blanc answered for, never its
     assert.match(text, /Report only the venues in Blanc's reply; Blanc never checks this venue, so never list this venue under Blanc's results\./, f);
   }
 });
+
+// Agent directories flag a network whose description and expanded front-agent instructions share
+// nearly all their words with another origin's (Jaccard >= 0.9). Each desk describes its own venue.
+const STOP = new Set("a an the and or of to for in on at by with from is are be can i me my we our you your it this that what which who how do does any some there but if why was were will would should could has have had did so as into about also just only very than then when where while its their them they".split(" "));
+const words = (text) => new Set(text.toLowerCase().replace(/[^a-z0-9\s_-]/g, " ").split(/[\s_-]+/).filter((w) => w.length > 1 && !STOP.has(w)));
+const expanded = (net) => {
+  let text = front(net).instructions;
+  for (const [k, v] of Object.entries(net.commondefs.replacement_strings)) text = text.replaceAll(`{${k}}`, v);
+  return `${net.metadata.description} ${text}`;
+};
+
+test("no two venue desks share nearly all their words, so each reads as its own venue", async () => {
+  const sets = [];
+  for (const v of VENUES) sets.push({ dir: v.dir, words: words(expanded(await network(v))) });
+  for (let i = 0; i < sets.length; i++) {
+    for (let j = i + 1; j < sets.length; j++) {
+      const a = sets[i].words, b = sets[j].words;
+      const shared = [...a].filter((w) => b.has(w)).length;
+      const similarity = shared / (a.size + b.size - shared);
+      assert.ok(similarity < 0.75, `${sets[i].dir} vs ${sets[j].dir}: ${similarity.toFixed(3)}`);
+    }
+  }
+});
